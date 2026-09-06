@@ -1,7 +1,9 @@
 import express, { type Express } from 'express';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
+import { authRoutes } from './modules/auth/auth.routes';
 
 /**
  * The Express app is built by a factory instead of being a module-level
@@ -11,16 +13,26 @@ import { errorHandler, notFoundHandler } from './middleware/error-handler';
 export function createApp(): Express {
   const app = express();
 
+  /**
+   * `credentials: true` is what allows the browser to send and store the
+   * refresh cookie on a cross-origin request. It also forces an exact origin:
+   * the spec forbids pairing credentials with `Access-Control-Allow-Origin: *`,
+   * and a browser will reject such a response outright. Hence a single known
+   * origin from the config rather than a wildcard.
+   */
   app.use(cors({ origin: env.CLIENT_ORIGIN, credentials: true }));
-  app.use(express.json({ limit: '100kb' }));
 
-  // Liveness probe — used by Docker/Render health checks and by us right now
-  // to confirm the server actually boots.
+  app.use(express.json({ limit: '100kb' }));
+  // Populates req.cookies — the refresh token is read from there, never from
+  // the request body.
+  app.use(cookieParser());
+
+  // Liveness probe — used by Docker/Render health checks.
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok', uptime: process.uptime() });
   });
 
-  // Feature routes get mounted here (auth, boards, columns, cards, members).
+  app.use('/api/auth', authRoutes);
 
   // Order matters: 404 first, then the error handler last of all.
   app.use(notFoundHandler);
