@@ -1,0 +1,104 @@
+// DevBoard — data model
+// Docs: https://pris.ly/d/prisma-schema
+//
+// Naming convention: models/fields are camelCase (idiomatic TypeScript),
+// while @@map/@map keep the actual SQL tables and columns snake_case
+// (idiomatic PostgreSQL). Prisma translates between the two.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  // NOTE: the connection URL lives in prisma7.config.ts, not here (Prisma 7).
+}
+
+enum Role {
+  OWNER
+  MEMBER
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Boards this user created. Deleting a user removes the boards they own.
+  ownedBoards Board[]      @relation("BoardOwner")
+  memberships Membership[]
+
+  @@map("users")
+}
+
+model Board {
+  id        String   @id @default(uuid())
+  title     String
+  ownerId   String   @map("owner_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  owner       User         @relation("BoardOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  columns     Column[]
+  memberships Membership[]
+
+  // Every "list my boards" query filters by owner, so this index earns its keep.
+  @@index([ownerId])
+  @@map("boards")
+}
+
+// Join table between User and Board, carrying an extra field (role).
+// Because it holds data of its own it is an explicit model, not an implicit m-n relation.
+model Membership {
+  id        String   @id @default(uuid())
+  boardId   String   @map("board_id")
+  userId    String   @map("user_id")
+  role      Role     @default(MEMBER)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // A user can be a member of a board exactly once — enforced by the DB,
+  // not just by application code.
+  @@unique([boardId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+model Column {
+  id        String   @id @default(uuid())
+  boardId   String   @map("board_id")
+  title     String
+  position  Int
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  board Board  @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  cards Card[]
+
+  // Deliberately a plain index, not @@unique([boardId, position]):
+  // reordering swaps positions inside one transaction, and a non-deferrable
+  // unique constraint would reject the intermediate state.
+  @@index([boardId, position])
+  @@map("columns")
+}
+
+model Card {
+  id          String   @id @default(uuid())
+  columnId    String   @map("column_id")
+  title       String
+  description String?
+  position    Int
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  column Column @relation(fields: [columnId], references: [id], onDelete: Cascade)
+
+  @@index([columnId, position])
+  @@map("cards")
+}
