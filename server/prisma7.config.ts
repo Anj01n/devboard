@@ -15,5 +15,10 @@ export default defineConfig({
   },
   datasource: {
     url: process.env['DATABASE_URL'],
+    // `migrate dev` replays every migration on a throwaway "shadow" database to
+    // detect drift. Against a normal Postgres it creates one itself; the local
+    // `prisma dev` server does not allow that, so it hands us a second URL.
+    // Undefined when unset — which is exactly what we want under Docker.
+    shadowDatabaseUrl: process.env['SHADOW_DATABASE_URL'],
   },
 });
