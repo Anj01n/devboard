@@ -8,7 +8,7 @@ import { z } from 'zod';
  * In Docker there is no .env file — variables come from the container
  * environment and dotenv simply finds nothing, which is fine.
  */
-dotenv.config({ path: path.resolve(process.cwd(), '../.env') });
+dotenv.config({ path: path.resolve(process.cwd(), '../.env'), quiet: true });
 
 /**
  * Validate the environment ONCE, at startup, instead of sprinkling

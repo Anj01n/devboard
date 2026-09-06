@@ -6,9 +6,15 @@ coverage/
 # Prisma 7 generates the client into the source tree, not into node_modules
 server/src/generated/
 
+# Secrets — .env.example is committed, .env is not
 .env
 .env.local
 .env.*.local
+
+# Build caches
+*.tsbuildinfo
+.vite/
+vite.config.ts.timestamp-*
 
 *.log
 npm-debug.log*
