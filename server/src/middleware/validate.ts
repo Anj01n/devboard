@@ -23,3 +23,19 @@ export const validateBody =
     req.body = result.data;
     next();
   };
+
+/**
+ * Same idea for URL parameters. This one only checks and never rewrites
+ * `req.params` — an id is validated, not transformed — so a malformed id is
+ * rejected as a 400 before it can reach the database as a failed query.
+ */
+export const validateParams =
+  (schema: ZodType): RequestHandler =>
+  (req, _res, next) => {
+    const result = schema.safeParse(req.params);
+    if (!result.success) {
+      next(result.error);
+      return;
+    }
+    next();
+  };

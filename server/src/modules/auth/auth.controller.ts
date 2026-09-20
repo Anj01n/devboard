@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { getUserId } from '../../middleware/require-auth';
+import type { TypedRequest } from '../../types/http';
 import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './auth.cookie';
 import type { LoginInput, RegisterInput } from './auth.schema';
 import * as authService from './auth.service';
@@ -13,20 +14,14 @@ import * as authService from './auth.service';
  * — see the route definitions.
  */
 
-export async function register(
-  req: Request<unknown, unknown, RegisterInput>,
-  res: Response,
-): Promise<void> {
+export async function register(req: TypedRequest<RegisterInput>, res: Response): Promise<void> {
   const result = await authService.register(req.body);
   setRefreshCookie(res, result.refreshToken);
   // 201 Created — the response body never contains the refresh token itself.
   res.status(201).json({ user: result.user, accessToken: result.accessToken });
 }
 
-export async function login(
-  req: Request<unknown, unknown, LoginInput>,
-  res: Response,
-): Promise<void> {
+export async function login(req: TypedRequest<LoginInput>, res: Response): Promise<void> {
   const result = await authService.login(req.body);
   setRefreshCookie(res, result.refreshToken);
   res.json({ user: result.user, accessToken: result.accessToken });
