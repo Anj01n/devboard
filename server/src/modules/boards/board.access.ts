@@ -1,6 +1,7 @@
 import type { Request, RequestHandler } from 'express';
 import { prisma } from '../../lib/prisma';
 import { HttpError } from '../../lib/http-error';
+import { readParam, requireParam } from '../../lib/request-params';
 import { getUserId } from '../../middleware/require-auth';
 
 /**
@@ -33,31 +34,16 @@ import { getUserId } from '../../middleware/require-auth';
  * that does not exist.
  */
 /**
- * Express types a route parameter as `string | string[]`, because a pattern can
- * capture more than one value. `:boardId` never does, but the type system
- * cannot know that — so it is narrowed here once instead of being cast at every
- * call site.
- */
-function readBoardId(req: Request): string | undefined {
-  const value = req.params['boardId'];
-  return typeof value === 'string' ? value : undefined;
-}
-
-/**
  * Reads the board id the route matched. Throws if called outside a /:boardId
  * route — the same "loud failure over silent undefined" rule as getUserId().
  */
 export function getBoardId(req: Request): string {
-  const boardId = readBoardId(req);
-  if (!boardId) {
-    throw new Error('getBoardId() called on a route without a :boardId parameter');
-  }
-  return boardId;
+  return requireParam(req, 'boardId');
 }
 
 export const requireBoardMember: RequestHandler = async (req, _res, next) => {
   const userId = getUserId(req);
-  const boardId = readBoardId(req);
+  const boardId = readParam(req, 'boardId');
 
   if (!boardId) {
     next(HttpError.notFound('Board not found'));
@@ -76,6 +62,7 @@ export const requireBoardMember: RequestHandler = async (req, _res, next) => {
   }
 
   req.boardRole = membership.role;
+  req.boardId = boardId;
   next();
 };
 
