@@ -22,3 +22,15 @@ export function requireParam(req: Request, name: string): string {
   }
   return value;
 }
+
+/**
+ * The board this request was authorized against, whichever access guard ran.
+ * Throws if none did — the same "fail loudly over silent undefined" rule as
+ * getUserId().
+ */
+export function getScopedBoardId(req: Request): string {
+  if (!req.boardId) {
+    throw new Error('getScopedBoardId() called on a route without an access guard');
+  }
+  return req.boardId;
+}

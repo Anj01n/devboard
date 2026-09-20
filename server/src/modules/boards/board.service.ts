@@ -71,13 +71,18 @@ export async function getBoard(boardId: string) {
       columns: {
         // Ordering is done by the database, not in JavaScript: the composite
         // index (board_id, position) makes this a sorted index read.
-        orderBy: { position: 'asc' },
+        //
+        // createdAt is the tiebreaker. Positions are kept dense and unique by
+        // the move/delete logic, but two rows created at the exact same moment
+        // can briefly share one, and an unstable sort order would make the UI
+        // flicker. The tiebreaker makes the result deterministic regardless.
+        orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
         select: {
           id: true,
           title: true,
           position: true,
           cards: {
-            orderBy: { position: 'asc' },
+            orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
             select: { id: true, title: true, description: true, position: true },
           },
         },

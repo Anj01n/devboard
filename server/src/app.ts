@@ -5,6 +5,8 @@ import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { authRoutes } from './modules/auth/auth.routes';
 import { boardRoutes } from './modules/boards/board.routes';
+import { cardRoutes } from './modules/cards/card.routes';
+import { columnRoutes } from './modules/columns/column.routes';
 
 /**
  * The Express app is built by a factory instead of being a module-level
@@ -35,6 +37,8 @@ export function createApp(): Express {
 
   app.use('/api/auth', authRoutes);
   app.use('/api/boards', boardRoutes);
+  app.use('/api/columns', columnRoutes);
+  app.use('/api/cards', cardRoutes);
 
   // Order matters: 404 first, then the error handler last of all.
   app.use(notFoundHandler);

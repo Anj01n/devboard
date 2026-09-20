@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireAuth } from '../../middleware/require-auth';
 import { validateBody, validateParams } from '../../middleware/validate';
+import { boardColumnRoutes } from '../columns/column.routes';
 import { requireBoardMember, requireBoardOwner } from './board.access';
 import * as boardController from './board.controller';
 import { boardIdParamSchema, createBoardSchema, updateBoardSchema } from './board.schema';
@@ -49,5 +50,10 @@ singleBoardRoutes.patch(
   boardController.update,
 );
 singleBoardRoutes.delete('/', requireBoardOwner, boardController.remove);
+
+// Creating a column happens in the context of a board, so it nests here and
+// inherits requireBoardMember. Members may add columns; only owners administer
+// the board itself.
+singleBoardRoutes.use('/columns', boardColumnRoutes);
 
 boardRoutes.use('/:boardId', singleBoardRoutes);
