@@ -1,4 +1,4 @@
-import type { CookieOptions, Response } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
 import { env } from '../../config/env';
 import type { SignedRefreshToken } from '../../lib/tokens';
 
@@ -43,6 +43,20 @@ export function setRefreshCookie(res: Response, token: SignedRefreshToken): void
   // `expires` comes from the JWT's own exp claim, so the cookie cannot outlive
   // the token it carries.
   res.cookie(REFRESH_COOKIE, token.token, { ...cookieOptions(), expires: token.expiresAt });
+}
+
+/**
+ * cookie-parser types `req.cookies` as `any`, and `any` silently satisfies every
+ * parameter it is passed to — the type checker would not have caught a mistake
+ * here. This narrows it back to something honest at the single point where the
+ * value enters our code.
+ */
+export function readRefreshCookie(req: Request): string | undefined {
+  const cookies: unknown = req.cookies;
+  if (typeof cookies !== 'object' || cookies === null) return undefined;
+
+  const value = (cookies as Record<string, unknown>)[REFRESH_COOKIE];
+  return typeof value === 'string' ? value : undefined;
 }
 
 export function clearRefreshCookie(res: Response): void {

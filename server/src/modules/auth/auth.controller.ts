@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { getUserId } from '../../middleware/require-auth';
-import { clearRefreshCookie, REFRESH_COOKIE, setRefreshCookie } from './auth.cookie';
+import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './auth.cookie';
 import type { LoginInput, RegisterInput } from './auth.schema';
 import * as authService from './auth.service';
 
@@ -35,13 +35,13 @@ export async function login(
 export async function refresh(req: Request, res: Response): Promise<void> {
   // Read from the cookie only. Accepting the token from the body as well would
   // hand XSS a way to use a credential it is not supposed to be able to reach.
-  const result = await authService.refresh(req.cookies?.[REFRESH_COOKIE]);
+  const result = await authService.refresh(readRefreshCookie(req));
   setRefreshCookie(res, result.refreshToken);
   res.json({ user: result.user, accessToken: result.accessToken });
 }
 
 export async function logout(req: Request, res: Response): Promise<void> {
-  await authService.logout(req.cookies?.[REFRESH_COOKIE]);
+  await authService.logout(readRefreshCookie(req));
   clearRefreshCookie(res);
   // 204: nothing to say, and nothing that would reveal whether the token was
   // known to us in the first place.
