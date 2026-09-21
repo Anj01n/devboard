@@ -38,6 +38,46 @@ npm install
 npm run dev
 ```
 
+## Testing
+
+### Automated (Jest)
+
+Integration tests drive the real Express app in-process (supertest) against a
+**separate** test database — every test starts by truncating all tables.
+
+```bash
+cp .env.test.example .env.test      # points at the test database, never the dev one
+cd server
+npm test
+```
+
+| File | What it pins down |
+|---|---|
+| `tests/auth.test.ts` | refresh-token rotation and reuse detection, SHA-256 at rest, user-enumeration defence (deterministic + timing) |
+| `tests/access.test.ts` | IDOR through the URL on every single-resource route, IDOR through the request body, 404-vs-403 (a foreign object is indistinguishable from a missing one) |
+| `tests/ordering.test.ts` | dense `0..n-1` positions after every operation, plus a seeded model-based test of 60 random moves |
+
+The helpers refuse to truncate if the test `DATABASE_URL` equals the one in `.env`.
+
+> One test — two concurrent refreshes of the same token — needs a database where
+> two connections are two sessions. It is skipped automatically, with a notice,
+> on the local `prisma dev` server (which funnels all connections into one
+> PGlite session) and runs on a real Postgres.
+
+### Manual (Postman)
+
+Import [`postman/DevBoard.postman_collection.json`](postman/DevBoard.postman_collection.json).
+It covers every endpoint in an order that runs end to end, captures ids into
+variables, and carries tests on each request — so **Collection → Run** doubles as
+a live demo. Folder 5 is a security walkthrough: a second user trying to reach
+another user's board through the URL and through the request body.
+
+Headless, from the repo root, with the API running:
+
+```bash
+npx newman run postman/DevBoard.postman_collection.json
+```
+
 ## Architecture
 
 The backend is organized by **feature module** (auth, boards, columns, cards, members).
