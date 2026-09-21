@@ -8,6 +8,7 @@ server/src/generated/
 
 # Secrets — .env.example is committed, .env is not
 .env
+.env.test
 .env.local
 .env.*.local
 

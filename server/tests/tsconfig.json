@@ -1,0 +1,15 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true,
+    "types": ["node", "jest"],
+    // ts-jest requires this with "module": "nodenext". Jest then only
+    // transpiles each file; type errors are caught by `npm run typecheck`,
+    // which checks this config too.
+    "isolatedModules": true
+  },
+  "include": ["./**/*.ts", "../src/**/*.ts"],
+  // The base config excludes "tests" — override, or this file excludes itself.
+  "exclude": ["../node_modules", "../dist"]
+}

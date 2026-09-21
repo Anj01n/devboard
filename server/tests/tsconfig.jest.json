@@ -1,0 +1,20 @@
+{
+  // Used ONLY by ts-jest to transpile files for Jest. Type checking uses
+  // tests/tsconfig.json, which keeps the real "nodenext" semantics.
+  //
+  // Why a separate config: Jest executes CommonJS inside a VM sandbox that
+  // cannot run a native dynamic `import()` without --experimental-vm-modules.
+  // The generated Prisma client loads its WASM query compiler with `import()`,
+  // and under "nodenext" TypeScript leaves that call native. With "commonjs"
+  // it is compiled to `require()`, which the sandbox runs fine.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    // "commonjs" cannot be paired with "nodenext" resolution. This config is
+    // transpile-only (isolatedModules), so resolution mode never affects the
+    // output — "node10" just satisfies the pairing rule, and is deprecated in
+    // TS 6 hence the acknowledgement below.
+    "moduleResolution": "node10",
+    "ignoreDeprecations": "6.0"
+  }
+}

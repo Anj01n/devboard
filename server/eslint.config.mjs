@@ -25,7 +25,7 @@ export default tseslint.config(
         // Resolves each file against the nearest tsconfig automatically.
         // prisma7.config.ts sits outside tsconfig's `include` (it is tooling,
         // not application source), so it is linted without type information.
-        projectService: { allowDefaultProject: ['prisma7.config.ts'] },
+        projectService: { allowDefaultProject: ['prisma7.config.ts', 'jest.config.js'] },
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -36,6 +36,28 @@ export default tseslint.config(
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
+    },
+  },
+
+  {
+    files: ['jest.config.js'],
+    languageOptions: { sourceType: 'commonjs' },
+  },
+
+  {
+    files: ['tests/**/*.ts'],
+    rules: {
+      /**
+       * supertest types every response body as `any`. In application code that
+       * would be a hole; in a test, reading `res.body.board.id` and asserting on
+       * it IS the type check — the expectation fails loudly if the shape is
+       * wrong. Typing every response by hand would add ceremony, not safety.
+       */
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-argument': 'off',
+      // `expect(x!.y)` right after `expect(x).not.toBeNull()` is idiomatic Jest.
+      '@typescript-eslint/no-non-null-assertion': 'off',
     },
   },
 
