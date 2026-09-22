@@ -20,3 +20,22 @@ export interface BoardSummary {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface Card {
+  id: string;
+  title: string;
+  description: string | null;
+  position: number;
+}
+
+export interface Column {
+  id: string;
+  title: string;
+  position: number;
+  cards: Card[];
+}
+
+/** GET /api/boards/:id — the whole board, columns and cards in display order. */
+export interface BoardDetail extends BoardSummary {
+  columns: Column[];
+}
