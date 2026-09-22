@@ -59,6 +59,22 @@ npm test
 
 The helpers refuse to truncate if the test `DATABASE_URL` equals the one in `.env`.
 
+Frontend unit tests (Vitest) cover the API client's token refresh — the part
+where a bug is invisible in normal use and fatal when it hits:
+
+```bash
+cd web
+npm test
+```
+
+They pin that many parallel 401s produce exactly **one** refresh (single-flight),
+that a late 401 does not refresh again, that a network failure does not end the
+session, and that the refresh runs under a Web Lock shared across tabs.
+
+> The dev server runs on port **5173** with `strictPort` — it refuses to start if
+> the port is taken rather than moving to another one, because the API's CORS
+> allow-list names exactly that origin.
+
 > One test — two concurrent refreshes of the same token — needs a database where
 > two connections are two sessions. It is skipped automatically, with a notice,
 > on the local `prisma dev` server (which funnels all connections into one
