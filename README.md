@@ -75,6 +75,12 @@ session, and that the refresh runs under a Web Lock shared across tabs.
 > the port is taken rather than moving to another one, because the API's CORS
 > allow-list names exactly that origin.
 
+> **Building the frontend:** `VITE_*` values are baked into the bundle at build
+> time, so the deploy environment must define `VITE_API_URL`. `.env.development`
+> applies to `npm run dev` only. Without it the app renders "DevBoard cannot
+> start" instead of pointing requests at a wrong host. To build and preview
+> locally against the dev API: `npm run build:local && npm run preview`.
+
 > One test — two concurrent refreshes of the same token — needs a database where
 > two connections are two sessions. It is skipped automatically, with a notice,
 > on the local `prisma dev` server (which funnels all connections into one
