@@ -3,6 +3,7 @@ import type { BoardDetail, Card } from '../../api/types';
 import {
   addCard,
   addColumn,
+  applyColumnOrder,
   moveCard,
   moveColumn,
   normalize,
@@ -121,6 +122,14 @@ describe('card CRUD', () => {
     const updated = b.columns[0]!.cards[1]!;
     expect(updated.title).toBe('New');
     expect(updated.position).toBe(1);
+  });
+});
+
+describe('applyColumnOrder', () => {
+  it('reorders columns and keeps their cards', () => {
+    const b = applyColumnOrder(board({ A: ['1'], B: ['2'], C: ['3'] }), ['C', 'A', 'B']);
+    expect(layout(b)).toEqual({ C: ['3'], A: ['1'], B: ['2'] });
+    expectDense(b);
   });
 });
 

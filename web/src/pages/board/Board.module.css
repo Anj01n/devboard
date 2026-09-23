@@ -40,8 +40,15 @@
   overflow-x: auto;
 }
 
-.column {
+.columnWrapper {
   flex: 0 0 17rem;
+}
+
+.columnWrapper[data-dragging] {
+  opacity: 0.4;
+}
+
+.column {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -55,7 +62,7 @@
 .columnHeader {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.35rem;
 }
 
 .columnTitle {
@@ -76,39 +83,73 @@
 .cardList {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0.125rem;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   overflow-y: auto;
+  border-radius: var(--radius);
+  /* Keeps an empty column a large enough drop target to aim at. */
+  min-height: 2.5rem;
+}
+
+/* Fills whatever is left under the cards, so an empty column is a full-height
+   target and a full one still has a strip to drop onto. */
+.dropZone {
+  flex: 1 0 1.75rem;
+  border-radius: var(--radius);
+}
+
+.dropZone[data-over] {
+  background: var(--accent-soft);
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
 }
 
 .card {
   border-radius: var(--radius);
 }
 
-.cardButton {
-  font: inherit;
-  text-align: left;
-  width: 100%;
+.card[data-dragging] {
+  opacity: 0.35;
+}
+
+.cardInner {
   display: flex;
-  flex-direction: column;
+  align-items: stretch;
   gap: 0.25rem;
-  padding: 0.6rem 0.7rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--bg);
+}
+
+.cardInner:hover {
+  border-color: var(--accent);
+}
+
+.cardButton {
+  font: inherit;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.6rem 0.7rem 0.6rem 0;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
   color: var(--text);
   cursor: pointer;
 }
 
-.cardButton:hover {
-  border-color: var(--accent);
+.cardButton:disabled {
+  cursor: default;
 }
 
 .cardButton:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 
 .cardTitle {
@@ -123,6 +164,50 @@
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.handle {
+  display: flex;
+  align-items: center;
+  padding: 0 0.15rem;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none; /* the pointer sensor needs the gesture, not a scroll */
+  line-height: 1;
+}
+
+.handle:hover {
+  color: var(--text);
+}
+
+.handle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* What follows the pointer while dragging. */
+.overlayCard {
+  width: 16rem;
+  cursor: grabbing;
+  box-shadow: var(--shadow);
+  transform: rotate(1.5deg);
+}
+
+.overlayColumn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 17rem;
+  padding: 0.875rem;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: calc(var(--radius) * 2);
+  box-shadow: var(--shadow);
+  cursor: grabbing;
 }
 
 .addColumn {

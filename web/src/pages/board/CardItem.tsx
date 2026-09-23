@@ -1,19 +1,23 @@
+import type { ReactNode } from 'react';
 import type { Card } from '../../api/types';
 import styles from './Board.module.css';
 
 interface Props {
   card: Card;
-  onOpen: () => void;
+  onOpen?: () => void;
+  /** The drag grip; absent in the drag overlay, which is not interactive. */
+  handle?: ReactNode;
 }
 
-/** A card in a column. Presentational — the drag behaviour wraps it later. */
-export function CardItem({ card, onOpen }: Props) {
+/** The visual card. Sorting behaviour wraps it; see SortableCard. */
+export function CardItem({ card, onOpen, handle }: Props) {
   return (
-    <li className={styles.card}>
-      <button type="button" className={styles.cardButton} onClick={onOpen}>
+    <div className={styles.cardInner}>
+      {handle}
+      <button type="button" className={styles.cardButton} onClick={onOpen} disabled={!onOpen}>
         <span className={styles.cardTitle}>{card.title}</span>
         {card.description && <span className={styles.cardDescription}>{card.description}</span>}
       </button>
-    </li>
+    </div>
   );
 }

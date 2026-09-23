@@ -133,6 +133,21 @@ export function moveCard(board: Board, cardId: string, toColumnId: string, toInd
 }
 
 /**
+ * Reorders the cached columns to match `orderedIds`.
+ *
+ * The column move endpoint answers with the board's columns but WITHOUT their
+ * cards, so only the order is taken from it — merging the payload wholesale
+ * would wipe every card from the cache.
+ */
+export function applyColumnOrder(board: Board, orderedIds: string[]): Board {
+  const rank = new Map(orderedIds.map((id, index) => [id, index]));
+  const columns = [...board.columns].sort(
+    (a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity),
+  );
+  return normalize({ ...board, columns });
+}
+
+/**
  * Overwrites the given columns with the server's authoritative version (the
  * move endpoint returns every column it touched). Columns not in the list keep
  * their cached state.
