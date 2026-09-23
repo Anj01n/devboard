@@ -3,6 +3,7 @@ import { ProtectedRoute, PublicOnlyRoute } from './auth/route-guards';
 import { AppLayout } from './components/AppLayout';
 import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
+import { BoardPage } from './pages/board/BoardPage';
 import { BoardsPage } from './pages/BoardsPage';
 
 /**
@@ -24,7 +25,10 @@ export const router = createBrowserRouter([
     children: [
       {
         element: <AppLayout />,
-        children: [{ path: '/', element: <BoardsPage /> }],
+        children: [
+          { path: '/', element: <BoardsPage /> },
+          { path: '/boards/:boardId', element: <BoardPage /> },
+        ],
       },
     ],
   },
