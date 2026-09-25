@@ -28,7 +28,7 @@
   margin: -0.15rem -0.3rem;
   border: 1px solid var(--accent);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--surface-raised);
 }
 
 .input:focus-visible {

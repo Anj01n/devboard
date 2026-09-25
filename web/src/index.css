@@ -1,17 +1,34 @@
 :root {
-  --bg: #f5f6f8;
-  --surface: #ffffff;
-  --text: #1c1f24;
-  --text-muted: #626a75;
-  --border: #dde1e6;
-  --accent: #3b5bdb;
-  --accent-hover: #3249c2;
-  --accent-soft: #eef1fd;
-  --accent-contrast: #ffffff;
-  --danger: #c92a2a;
-  --danger-soft: #fdecec;
+  /* Surfaces, from the page upwards: the further "up" an element sits, the
+     lighter it is. Dark themes use lightness for depth, because shadows have
+     almost nothing to fall on. */
+  --bg: #101217;
+  --surface: #181b22;
+  --surface-raised: #212530;
+  --surface-hover: #2a2f3b;
+
+  --text: #e7e9ee;
+  --text-muted: #99a2b1;
+  --border: #2b303a;
+
+  /* On a dark ground the accent has to be LIGHTER than the background, so it
+     doubles as button fill with dark text on top. A dark blue would fail both
+     jobs: unreadable as text, invisible as a fill. */
+  --accent: #8aa2ff;
+  --accent-hover: #a7b9ff;
+  --accent-contrast: #0d1017;
+  --accent-soft: #1e2436;
+
+  --danger: #ff7b72;
+  --danger-soft: #35201f;
+
   --radius: 6px;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.06);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 28px rgb(0 0 0 / 0.45);
+
+  /* Tells the browser to paint its own parts dark too: scrollbars, form
+     controls, the <dialog> backdrop, autofill. Without it they stay light and
+     the theme looks half-finished. */
+  color-scheme: dark;
 
   font-family:
     system-ui,
@@ -33,9 +50,15 @@
 
 body {
   margin: 0;
+  background: var(--bg);
 }
 
 a {
   color: var(--accent);
   font-weight: 600;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-contrast);
 }

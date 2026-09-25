@@ -81,7 +81,7 @@
 .count {
   font-size: 0.75rem;
   color: var(--text-muted);
-  background: var(--bg);
+  background: var(--surface-raised);
   border-radius: 999px;
   padding: 0.1rem 0.45rem;
 }
@@ -126,7 +126,8 @@
   gap: 0.25rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--bg);
+  /* A card sits above its column, so it is the lighter of the two. */
+  background: var(--surface-raised);
   /* The whole card can be picked up, so the cursor has to advertise it —
      a grip alone leaves dragging undiscoverable. */
   cursor: grab;

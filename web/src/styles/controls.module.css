@@ -8,14 +8,16 @@
   padding: 0.5rem 0.9rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--surface-raised);
   color: var(--text);
   cursor: pointer;
   white-space: nowrap;
 }
 
+/* Hover lightens rather than darkens — on a dark ground, "darker" reads as
+   disabled, not as interactive. */
 .button:hover:not(:disabled) {
-  background: var(--bg);
+  background: var(--surface-hover);
 }
 
 .button:focus-visible,
@@ -61,7 +63,9 @@
   padding: 0.5rem 0.7rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface);
+  /* Inputs sit ON a surface, so they need their own shade — same colour as the
+     card behind them would leave only the border to separate them. */
+  background: var(--surface-raised);
   color: var(--text);
   min-width: 0;
 }
