@@ -15,9 +15,11 @@ interface Props {
   actions: BoardActions;
   onOpenCard: (cardId: string) => void;
   handle?: ReactNode;
+  /** Drag listeners for the header, so the column can be grabbed by its title. */
+  headerProps?: Record<string, unknown>;
 }
 
-export function ColumnView({ column, actions, onOpenCard, handle }: Props) {
+export function ColumnView({ column, actions, onOpenCard, handle, headerProps }: Props) {
   const rename = useMutation({
     mutationFn: (title: string) => actions.renameColumn(column.id, title),
   });
@@ -52,7 +54,7 @@ export function ColumnView({ column, actions, onOpenCard, handle }: Props) {
 
   return (
     <section className={styles.column} aria-label={column.title}>
-      <header className={styles.columnHeader}>
+      <header className={styles.columnHeader} {...headerProps}>
         {handle}
         <h2 className={styles.columnTitle}>
           <InlineEdit

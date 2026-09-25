@@ -13,10 +13,15 @@ interface Props {
 }
 
 export function SortableColumn({ column, actions, onOpenCard }: Props) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: column.id,
-    data: { type: 'column' },
-  });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: column.id, data: { type: 'column' } });
 
   return (
     <div
@@ -29,11 +34,14 @@ export function SortableColumn({ column, actions, onOpenCard }: Props) {
         column={column}
         actions={actions}
         onOpenCard={onOpenCard}
+        // Dragging a column starts from its header — the whole column cannot
+        // be the target, because it contains the cards, which drag themselves.
+        headerProps={listeners}
         handle={
           <DragHandle
             label={`column ${column.title}`}
             attributes={attributes}
-            listeners={listeners}
+            setActivatorNodeRef={setActivatorNodeRef}
           />
         }
       />

@@ -67,6 +67,9 @@ export function InlineEdit({
       onChange={(e) => setDraft(e.target.value)}
       onKeyDown={onKeyDown}
       onBlur={commit}
+      // A column header is a drag target. Without this, dragging across the
+      // text to select it would pick the column up instead.
+      onPointerDown={(e) => e.stopPropagation()}
     />
   );
 }
