@@ -38,6 +38,23 @@ npm install
 npm run dev
 ```
 
+## Looking at the data
+
+```bash
+cd server
+npm run db:inspect   # accounts, open sessions, boards — read-only summary
+npm run db:studio    # Prisma Studio, a table browser in the browser
+```
+
+There is no "who is online" table: access tokens are stateless, so the server
+keeps no session list. A live row in `refresh_tokens` (not revoked, not expired)
+is the closest thing to an open session, and that is what `db:inspect` reports.
+
+> **Studio needs a real Postgres.** Against the local `prisma dev` server its
+> introspection fails with SQL state 26000 — that server is PGlite behind a
+> wire-protocol shim and does not support the named prepared statements Studio
+> uses. `db:inspect` goes through the app's own Prisma client and works on both.
+
 ## Testing
 
 ### Automated (Jest)
