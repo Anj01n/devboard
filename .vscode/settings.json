@@ -1,0 +1,15 @@
+{
+  // Use the TypeScript that ships with the repo, not the one bundled with the
+  // editor. Otherwise the editor and `npm run typecheck` disagree: a different
+  // compiler brings different DOM typings, and errors appear (or disappear) in
+  // one of them only.
+  //
+  // If the editor still shows the bundled version:
+  // Ctrl+Shift+P -> "TypeScript: Select TypeScript Version" -> "Use Workspace Version".
+  "typescript.tsdk": "web/node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "files.eol": "\n"
+}

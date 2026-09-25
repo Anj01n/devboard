@@ -57,13 +57,17 @@ async function rawFetch(path: string, init: RequestInit): Promise<Response> {
 }
 
 /** Runs `fn` while holding a lock shared by every tab of this origin. */
-function withCrossTabLock<T>(fn: () => Promise<T>): Promise<T> {
+async function withCrossTabLock<T>(fn: () => Promise<T>): Promise<T> {
   // Web Locks is available in every current browser; the fallback keeps the
   // code working anywhere it is not (single-flight still protects one tab).
   if (typeof navigator !== 'undefined' && 'locks' in navigator) {
-    return navigator.locks.request('devboard:refresh-session', fn);
+    // `await`, not a plain return: older DOM typings declare request() as
+    // `Promise<T>` rather than `Promise<Awaited<T>>`, which makes this a
+    // Promise<Promise<T>> for them. Awaiting unwraps either shape, so the code
+    // type-checks whichever TypeScript version an editor happens to use.
+    return await navigator.locks.request('devboard:refresh-session', fn);
   }
-  return fn();
+  return await fn();
 }
 
 async function performRefresh(): Promise<Session | null> {
