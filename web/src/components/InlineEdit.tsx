@@ -3,7 +3,7 @@ import styles from './InlineEdit.module.css';
 
 interface Props {
   value: string;
-  /** What is being renamed, for the button's accessible name. */
+  /** What is being renamed, for the accessible name. */
   label: string;
   onSave: (value: string) => void;
   editable?: boolean;
@@ -11,12 +11,7 @@ interface Props {
   className?: string;
 }
 
-/**
- * Click the text to edit it. Enter or blur saves, Escape cancels.
- *
- * The read state is a real <button>, not a div with onClick: that makes it
- * reachable by keyboard and announced as an action, which a div never is.
- */
+/** Enter or blur saves, Escape cancels. A real button, so it is reachable by keyboard. */
 export function InlineEdit({
   value,
   label,
@@ -45,8 +40,6 @@ export function InlineEdit({
   const commit = () => {
     const trimmed = draft.trim();
     setDraft(null);
-    // Nothing to do for an unchanged or emptied title — an empty one would be
-    // rejected by the server anyway.
     if (trimmed && trimmed !== value) onSave(trimmed);
   };
 
@@ -57,8 +50,6 @@ export function InlineEdit({
 
   return (
     <input
-      // Autofocus is right here: the field appears in response to a click
-      // whose only purpose was to start typing in it.
       autoFocus
       className={`${styles.input} ${className ?? ''}`}
       aria-label={`${label} title`}
@@ -67,8 +58,7 @@ export function InlineEdit({
       onChange={(e) => setDraft(e.target.value)}
       onKeyDown={onKeyDown}
       onBlur={commit}
-      // A column header is a drag target. Without this, dragging across the
-      // text to select it would pick the column up instead.
+      // The column header is draggable; selecting text must not pick the column up.
       onPointerDown={(e) => e.stopPropagation()}
     />
   );

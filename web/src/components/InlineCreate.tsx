@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import controls from '../styles/controls.module.css';
+import { Icon } from './Icon';
 import styles from './InlineCreate.module.css';
 
 interface Props {
@@ -9,25 +10,31 @@ interface Props {
   submitLabel: string;
   maxLength: number;
   onCreate: (title: string) => Promise<unknown>;
+  /** Lets a parent open the form, e.g. from a "+" in a column header. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  variant?: 'row' | 'outlined';
   className?: string;
 }
 
-/**
- * A "+ Add" button that turns into a small form.
- *
- * After a successful create the form stays open with an empty field: adding
- * several cards in a row is the normal case, and reopening the form for each
- * one would make that tedious.
- */
+/** Stays open after a create: adding several items in a row is the normal case. */
 export function InlineCreate({
   triggerLabel,
   placeholder,
   submitLabel,
   maxLength,
   onCreate,
+  open: controlledOpen,
+  onOpenChange,
+  variant = 'row',
   className,
 }: Props) {
-  const [open, setOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = controlledOpen ?? localOpen;
+  const setOpen = (value: boolean) => {
+    setLocalOpen(value);
+    onOpenChange?.(value);
+  };
   const [title, setTitle] = useState('');
 
   const create = useMutation({
@@ -39,9 +46,11 @@ export function InlineCreate({
     return (
       <button
         type="button"
-        className={`${controls.ghost} ${styles.trigger} ${className ?? ''}`}
+        className={`${styles.trigger} ${className ?? ''}`}
+        data-variant={variant}
         onClick={() => setOpen(true)}
       >
+        <Icon name="plus" size={14} />
         {triggerLabel}
       </button>
     );
@@ -60,10 +69,12 @@ export function InlineCreate({
   };
 
   return (
-    <form className={`${styles.form} ${className ?? ''}`} onSubmit={submit}>
+    <form
+      className={`${styles.form} ${className ?? ''}`}
+      onSubmit={submit}
+      onKeyDown={(e: KeyboardEvent) => e.key === 'Escape' && close()}
+    >
       <input
-        // Same reasoning as InlineEdit: the form only exists because the user
-        // just asked to type into it.
         autoFocus
         className={controls.input}
         aria-label={placeholder}
@@ -71,7 +82,6 @@ export function InlineCreate({
         maxLength={maxLength}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        onKeyDown={(e: KeyboardEvent) => e.key === 'Escape' && close()}
       />
       <div className={styles.actions}>
         <button className={controls.primary} type="submit" disabled={create.isPending}>

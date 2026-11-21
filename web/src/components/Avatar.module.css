@@ -1,0 +1,33 @@
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.avatar[data-size='md'] {
+  width: 28px;
+  height: 28px;
+  font-size: var(--text-xs);
+}
+
+.stack {
+  display: inline-flex;
+  flex-direction: row-reverse;
+}
+
+.stack .avatar {
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.stack .avatar:not(:last-child) {
+  margin-left: -4px;
+}

@@ -1,27 +1,18 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: 6px;
 }
 
 .label {
-  font-size: 0.875rem;
-  font-weight: 600;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 
 .input {
-  font: inherit;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-raised);
-  color: var(--text);
-}
-
-.input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-  border-color: var(--accent);
+  composes: input from '../styles/controls.module.css';
+  height: 32px;
 }
 
 .input[aria-invalid='true'] {
@@ -31,11 +22,11 @@
 .hint,
 .error {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 .hint {
-  color: var(--text-muted);
+  color: var(--text-subtle);
 }
 
 .error {

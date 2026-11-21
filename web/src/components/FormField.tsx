@@ -7,11 +7,7 @@ type Props = InputHTMLAttributes<HTMLInputElement> & {
   hint?: string;
 };
 
-/**
- * Label, input and message, wired together for screen readers: the error is
- * linked through aria-describedby and flagged with aria-invalid, so it is
- * announced when the field is focused — not only shown in red.
- */
+/** The message is linked via aria-describedby, so it is announced on focus, not only shown in red. */
 export function FormField({ label, error, hint, ...inputProps }: Props) {
   const id = useId();
   const messageId = `${id}-message`;
