@@ -11,6 +11,8 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
 
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  // Prisma 7's pg adapter ignores `connection_limit` in the URL; the pool is sized here.
+  DATABASE_POOL_SIZE: z.coerce.number().int().positive().default(10),
 
   JWT_ACCESS_SECRET: z.string().min(32, 'use at least 32 chars'),
   JWT_REFRESH_SECRET: z.string().min(32, 'use at least 32 chars'),

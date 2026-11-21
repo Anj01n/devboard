@@ -3,7 +3,7 @@ import { Prisma, PrismaClient } from '../generated/prisma/client';
 import { env } from '../config/env';
 
 // Prisma 7 runs queries through a Node driver adapter, so the URL goes to the adapter.
-const adapter = new PrismaPg({ connectionString: env.DATABASE_URL });
+const adapter = new PrismaPg({ connectionString: env.DATABASE_URL, max: env.DATABASE_POOL_SIZE });
 
 // Cached on globalThis so `tsx watch` reloads reuse one connection pool instead of leaking one per save.
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
