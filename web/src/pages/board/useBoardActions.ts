@@ -8,14 +8,8 @@ import type { BoardDetail } from '../../api/types';
 import * as cache from './board-cache';
 
 /**
- * Everything that changes a board: call the API, then fold the server's own
- * response into the cache. No refetch afterwards — the response already IS the
- * new state, so re-asking for it would be a second round trip for data we hold.
- *
- * These are plain async functions rather than useMutation hooks on purpose.
- * Each component wraps the one it uses in its own useMutation, so pending and
- * error state belong to the button that triggered the action instead of being
- * shared by the whole page.
+ * The server's response is folded into the cache instead of refetching. Plain
+ * async functions, not mutations, so each button owns its pending and error state.
  */
 export function useBoardActions(boardId: string) {
   const queryClient = useQueryClient();
@@ -31,7 +25,6 @@ export function useBoardActions(boardId: string) {
       renameBoard: async (title: string) => {
         const board = await boardsApi.rename(boardId, title);
         update((current) => ({ ...current, title: board.title }));
-        // The list page shows titles too.
         void queryClient.invalidateQueries({ queryKey: queryKeys.boards.all });
       },
 

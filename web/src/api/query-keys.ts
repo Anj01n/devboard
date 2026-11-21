@@ -1,10 +1,6 @@
 /**
- * Every TanStack Query key in one place. Invalidation matches keys by prefix,
- * so a typo in a hand-written ['board', id] somewhere would silently leave a
- * stale cache behind — no error, just wrong data on screen.
- *
- * The hierarchy is deliberate: invalidating `boards.all` also hits every
- * `boards.detail(id)`, because the list and the details share that prefix.
+ * Keys match by prefix, so a typo in a hand-written key silently leaves stale
+ * data. Invalidating `boards.all` also hits every detail and members key.
  */
 export const queryKeys = {
   me: ['me'] as const,

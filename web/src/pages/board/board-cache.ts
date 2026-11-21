@@ -1,25 +1,15 @@
 import type { BoardDetail, Card, Column } from '../../api/types';
 
 /**
- * Pure transformations of a cached board: (board, ...args) => new board.
- *
- * Two callers share them:
- *   - CRUD actions apply the server's response to the cache after it succeeds;
- *   - drag and drop applies a move OPTIMISTICALLY, before the server answers.
- *
- * The second use is why the move rules below copy the server's exactly
- * (server/src/modules/cards/card.service.ts). If the client placed a dropped
- * card at a different index than the server does, the card would visibly jump
- * the moment the response arrived.
- *
- * Every function returns new objects and never mutates its input. TanStack
- * Query compares references to decide what re-renders; editing the cached
- * object in place would leave the screen showing stale data.
+ * Pure (board, ...args) => new board functions, used for server responses,
+ * optimistic drags and realtime events alike. The move rules mirror
+ * card.service.ts exactly, or a dropped card would jump when the server
+ * answers. Never mutate: TanStack Query re-renders on reference changes.
  */
 
 type Board = BoardDetail;
 
-/** Positions follow array order, dense 0..n-1 — the invariant the server keeps. */
+/** Positions follow array order, 0..n-1, as on the server. */
 export function normalize(board: Board): Board {
   return {
     ...board,
@@ -44,8 +34,6 @@ export function findCard(board: Board, cardId: string) {
   return null;
 }
 
-// ── columns ────────────────────────────────────────────────────────────────
-
 export function addColumn(board: Board, column: { id: string; title: string }): Board {
   return normalize({
     ...board,
@@ -57,16 +45,11 @@ export function renameColumn(board: Board, columnId: string, title: string): Boa
   return mapColumn(board, columnId, (column) => ({ ...column, title }));
 }
 
-/** Mirrors the server: the column goes, its cards with it, and the gap closes. */
 export function removeColumn(board: Board, columnId: string): Board {
   return normalize({ ...board, columns: board.columns.filter((c) => c.id !== columnId) });
 }
 
-/**
- * Same clamp as the server's moveColumn: an index past the end lands last.
- * Unknown ids leave the board untouched rather than throwing — a drop can race
- * with a delete arriving from elsewhere.
- */
+/** Unknown ids are a no-op, not an error: a drop can race a delete from someone else. */
 export function moveColumn(board: Board, columnId: string, toIndex: number): Board {
   const from = board.columns.findIndex((c) => c.id === columnId);
   if (from === -1) return board;
@@ -76,8 +59,6 @@ export function moveColumn(board: Board, columnId: string, toIndex: number): Boa
   columns.splice(Math.min(Math.max(toIndex, 0), columns.length), 0, moved!);
   return normalize({ ...board, columns });
 }
-
-// ── cards ──────────────────────────────────────────────────────────────────
 
 export function addCard(board: Board, columnId: string, card: Card): Board {
   return normalize(mapColumn(board, columnId, (c) => ({ ...c, cards: [...c.cards, card] })));
@@ -105,12 +86,7 @@ export function removeCard(board: Board, cardId: string): Board {
   );
 }
 
-/**
- * Moves a card to `toIndex` in `toColumnId`, with the server's clamping:
- * the card is taken out first, then the index is clamped against the list it
- * lands in. Within one column that caps it at n-1 (the card already occupied a
- * slot); arriving from another column it may land at n, i.e. appended.
- */
+/** The card is taken out before the index is clamped, exactly as the server does. */
 export function moveCard(board: Board, cardId: string, toColumnId: string, toIndex: number): Board {
   const found = findCard(board, cardId);
   const target = board.columns.find((c) => c.id === toColumnId);
@@ -132,13 +108,7 @@ export function moveCard(board: Board, cardId: string, toColumnId: string, toInd
   return normalize({ ...board, columns });
 }
 
-/**
- * Reorders the cached columns to match `orderedIds`.
- *
- * The column move endpoint answers with the board's columns but WITHOUT their
- * cards, so only the order is taken from it — merging the payload wholesale
- * would wipe every card from the cache.
- */
+/** Only the order: column move responses carry no cards, so merging them would wipe the cache. */
 export function applyColumnOrder(board: Board, orderedIds: string[]): Board {
   const rank = new Map(orderedIds.map((id, index) => [id, index]));
   const columns = [...board.columns].sort(
@@ -147,11 +117,7 @@ export function applyColumnOrder(board: Board, orderedIds: string[]): Board {
   return normalize({ ...board, columns });
 }
 
-/**
- * Overwrites the given columns with the server's authoritative version (the
- * move endpoint returns every column it touched). Columns not in the list keep
- * their cached state.
- */
+/** Columns not in `columns` keep their cached state. */
 export function replaceColumns(board: Board, columns: Column[]): Board {
   const byId = new Map(columns.map((c) => [c.id, c]));
   return normalize({

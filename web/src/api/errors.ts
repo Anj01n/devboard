@@ -3,13 +3,7 @@ export interface FieldIssue {
   message: string;
 }
 
-/**
- * Every failure the API layer reports, in one shape the UI can rely on.
- * Mirrors the server's envelope: `{ error: { code, message, details? } }`.
- *
- * status 0 means the request never got an HTTP answer (server down, offline,
- * CORS rejection) — distinct from any status the server can actually send.
- */
+/** Status 0 means no HTTP answer at all: offline, server down or a CORS rejection. */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;

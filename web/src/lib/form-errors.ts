@@ -7,11 +7,7 @@ export interface FormErrors {
   form: string | null;
 }
 
-/**
- * Turns an API failure into something a form can display. The server is the
- * source of truth for validation — the browser's `required`/`minLength` only
- * give faster feedback — so its per-field details are mapped back to inputs.
- */
+/** The server is the source of truth for validation; its field details map back to inputs. */
 export function toFormErrors(error: unknown): FormErrors {
   if (!(error instanceof ApiError)) {
     return { fields: {}, form: 'Something went wrong. Please try again.' };

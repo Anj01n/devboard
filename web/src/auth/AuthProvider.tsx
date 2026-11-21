@@ -10,16 +10,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<AuthState>({ status: 'loading', user: null });
 
-  /**
-   * Restore the session on page load. The access token lived in memory and is
-   * gone after a reload; the httpOnly refresh cookie is not.
-   *
-   * In development React StrictMode runs this effect twice. Both runs call
-   * refreshSession() while the first request is still in flight, so single-
-   * flight hands the second run the same promise — one request, not two. Two
-   * would be fatal: the second would present an already-rotated cookie and the
-   * server's reuse detection would sign the user out on every reload.
-   */
+  // StrictMode runs this twice in dev; single-flight makes it one refresh, not a reuse alarm.
   useEffect(() => {
     let active = true;
     refreshSession()
@@ -32,8 +23,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         );
       })
       .catch(() => {
-        // Server unreachable. We cannot confirm a session, so show the login
-        // page; its own request will report the network error clearly.
+        // Unreachable server: the login page's own request will report it.
         if (active) setState({ status: 'unauthenticated', user: null });
       });
     return () => {
@@ -41,11 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  /**
-   * The API client reports a dead session (a refresh the server rejected). The
-   * query cache is cleared too: it holds the previous user's boards, and they
-   * must not be shown to whoever signs in next on this machine.
-   */
+  // The cache holds the previous user's boards; the next person must not see them.
   useEffect(
     () =>
       onSessionExpired(() => {
@@ -79,7 +65,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await authApi.logout();
     } finally {
-      // Even if the server call fails, this browser forgets the session.
       setAccessToken(null);
       queryClient.clear();
       setState({ status: 'unauthenticated', user: null });

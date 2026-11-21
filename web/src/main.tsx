@@ -14,8 +14,7 @@ if (!container) throw new Error('#root element missing from index.html');
 const root = createRoot(container);
 
 if (configError) {
-  // A misconfigured build must say so on screen. Without this the app would
-  // render nothing at all and the reason would only be in the console.
+  // Otherwise a misconfigured build is a blank page with the reason only in the console.
   root.render(
     <main style={{ maxWidth: '32rem', margin: '4rem auto', padding: '0 1.5rem' }}>
       <h1 style={{ fontSize: '1.25rem' }}>DevBoard cannot start</h1>
@@ -23,8 +22,7 @@ if (configError) {
     </main>,
   );
 } else {
-  // Order matters: AuthProvider needs the query client (to clear it on logout),
-  // and the routes need AuthProvider (the guards read the auth state).
+  // AuthProvider clears the query cache on logout, and the route guards read auth.
   root.render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
