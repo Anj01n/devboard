@@ -31,6 +31,31 @@
   padding: 0 1.5rem 0.5rem;
 }
 
+/* A quiet board looks the same whether nothing changed or the socket died. */
+.realtime {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.realtimeDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.realtime[data-status='live'] .realtimeDot {
+  background: #3fb950;
+}
+
+.realtime[data-status='offline'] .realtimeDot {
+  background: var(--danger);
+}
+
 /* The board scrolls sideways; columns keep their width and the page does not. */
 .columns {
   display: flex;

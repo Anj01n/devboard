@@ -14,12 +14,14 @@ import { findCard } from './board-cache';
 import { SortableColumn } from './SortableColumn';
 import { useBoardActions } from './useBoardActions';
 import { useBoardDnd } from './useBoardDnd';
+import { useBoardRealtime } from './useBoardRealtime';
 
 /** A loaded board. Split from BoardPage so the hooks below run unconditionally. */
 export function BoardView({ board }: { board: BoardDetail }) {
   const navigate = useNavigate();
   const actions = useBoardActions(board.id);
   const dnd = useBoardDnd(board);
+  const realtime = useBoardRealtime(board.id);
   const [openCardId, setOpenCardId] = useState<string | null>(null);
 
   const rename = useMutation({ mutationFn: actions.renameBoard });
@@ -53,6 +55,11 @@ export function BoardView({ board }: { board: BoardDetail }) {
             onSave={(title) => rename.mutate(title)}
           />
         </h1>
+        <span className={styles.realtime} role="status" data-status={realtime}>
+          <span className={styles.realtimeDot} aria-hidden="true" />
+          {realtime === 'live' ? 'Live' : realtime === 'connecting' ? 'Connecting…' : 'Offline'}
+        </span>
+
         {isOwner && (
           <button
             type="button"

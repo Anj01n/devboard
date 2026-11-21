@@ -1,5 +1,6 @@
 import { API_URL } from '../config';
 import { getAccessToken, setAccessToken } from '../lib/access-token';
+import { getSocketId } from '../lib/socket';
 import { ApiError } from './errors';
 import type { Session } from './types';
 
@@ -121,6 +122,10 @@ function send(path: string, options: RequestOptions, token: string | null): Prom
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  // The server skips this socket when broadcasting: we already applied the change.
+  const socketId = getSocketId();
+  if (socketId) headers['X-Socket-Id'] = socketId;
 
   return rawFetch(path, {
     method: options.method ?? 'GET',

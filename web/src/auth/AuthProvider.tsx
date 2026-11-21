@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { authApi, type LoginInput, type RegisterInput } from '../api/auth';
 import { onSessionExpired, refreshSession } from '../api/client';
 import { setAccessToken } from '../lib/access-token';
+import { connectSocket, disconnectSocket } from '../lib/socket';
 import { AuthContext, type AuthContextValue, type AuthState } from './auth-context';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -53,6 +54,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }),
     [queryClient],
   );
+
+  // refreshSession is single-flight, so a socket reconnect and an API retry
+  // share one refresh instead of racing the token rotation.
+  useEffect(() => {
+    if (state.status === 'authenticated') {
+      connectSocket(async () => Boolean(await refreshSession()));
+    } else if (state.status === 'unauthenticated') {
+      disconnectSocket();
+    }
+  }, [state.status]);
 
   const login = useCallback(async (input: LoginInput) => {
     const session = await authApi.login(input);
