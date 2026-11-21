@@ -1,10 +1,4 @@
-/**
- * The one error type services throw when a request cannot be fulfilled.
- *
- * Services stay free of Express: they throw `HttpError`, and the single
- * error-handling middleware turns it into a response. That keeps business
- * logic testable without mocking `req`/`res`.
- */
+/** Thrown by services and turned into a response by the error handler, so services never touch `res`. */
 export class HttpError extends Error {
   readonly status: number;
   readonly code: string;

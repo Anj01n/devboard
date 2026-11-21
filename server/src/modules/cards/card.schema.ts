@@ -7,11 +7,7 @@ export const createCardSchema = z.object({
   description: z.string().trim().max(2000).optional(),
 });
 
-/**
- * Both fields optional, but at least one must be present — a PATCH with an
- * empty body is a client bug worth reporting rather than a silent no-op.
- * `description: null` is meaningful: it clears the field.
- */
+/** An empty PATCH is a client bug, so one field is required. `description: null` clears it. */
 export const updateCardSchema = z
   .object({
     title: title.optional(),
@@ -21,12 +17,7 @@ export const updateCardSchema = z
     message: 'provide title or description',
   });
 
-/**
- * The move payload carries the TARGET column, which is the interesting part
- * security-wise: the URL only proves access to the card's current board, so the
- * service has to verify this column belongs to that same board. See
- * card.service.ts.
- */
+// columnId is unverified input; moveCard scopes it to the card's board.
 export const moveCardSchema = z.object({
   columnId: z.uuid('must be a valid column id'),
   position: z.number().int('must be a whole number').min(0, 'cannot be negative'),

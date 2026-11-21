@@ -151,14 +151,9 @@ describe('cards', () => {
 
 describe('model-based: random move sequences', () => {
   /**
-   * Hand-written cases only cover the situations I thought of. This one checks
-   * the ones I did not: it applies a long random sequence of moves to both the
-   * real API and a trivially-correct in-memory model (plain arrays), and after
-   * every single move requires them to agree — same order, and positions still
-   * dense.
-   *
-   * The generator is seeded, so a failure is reproducible: the same seed
-   * replays the same sequence.
+   * Covers the cases nobody thought to write: random moves against the API and
+   * a plain-array model, which must agree after every move. Seeded, so a
+   * failure replays exactly.
    */
   function mulberry32(seed: number) {
     let a = seed;

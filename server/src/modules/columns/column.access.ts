@@ -4,13 +4,7 @@ import { HttpError } from '../../lib/http-error';
 import { readParam } from '../../lib/request-params';
 import { getUserId } from '../../middleware/require-auth';
 
-/**
- * Same single-query rule as card.access.ts, one relation shorter:
- *
- *     column ──► board ──► membership
- *
- * Mounted on the /:columnId sub-router, so every route underneath inherits it.
- */
+/** One query from column through board to membership; see card.access.ts. */
 export const requireColumnAccess: RequestHandler = async (req, _res, next) => {
   const userId = getUserId(req);
   const columnId = readParam(req, 'columnId');

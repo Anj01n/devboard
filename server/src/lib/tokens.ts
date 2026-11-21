@@ -2,20 +2,14 @@ import crypto from 'node:crypto';
 import jwt, { type SignOptions } from 'jsonwebtoken';
 import { env } from '../config/env';
 
-/**
- * Two tokens with deliberately different jobs.
- *
- * ACCESS token — short-lived (15m), sent in the Authorization header, never
- * touches the database. Every protected request verifies it with a signature
- * check only, which is what makes the API cheap to scale. The price of that
- * speed: it cannot be revoked, so it must expire quickly.
- *
- * REFRESH token — long-lived (7d), lives in an httpOnly cookie the frontend's
- * JavaScript cannot read, and IS backed by a database row. That row is what
- * makes logout and revocation possible at all.
+/*
+ * Access tokens (15m) are verified by signature alone, so they cannot be
+ * revoked and must expire quickly. Refresh tokens (7d) live in an httpOnly
+ * cookie and are backed by a database row, which is what makes logout and
+ * revocation possible.
  */
 
-/** The TTLs are validated as strings; jsonwebtoken wants its own literal type. */
+// Validated as strings by env.ts; jsonwebtoken wants its own literal type.
 const accessTtl = env.JWT_ACCESS_TTL as SignOptions['expiresIn'];
 const refreshTtl = env.JWT_REFRESH_TTL as SignOptions['expiresIn'];
 
@@ -30,9 +24,7 @@ export interface SignedRefreshToken {
 }
 
 export function signRefreshToken(userId: string): SignedRefreshToken {
-  // `jti` is not for lookup — we look up by hash. It guarantees that two tokens
-  // issued to the same user in the same second are still different strings, and
-  // therefore produce different hashes (the column is UNIQUE).
+  // jti makes two tokens issued in the same second differ, so their hashes do too (UNIQUE column).
   const token = jwt.sign({ jti: crypto.randomUUID() }, env.JWT_REFRESH_SECRET, {
     subject: userId,
     expiresIn: refreshTtl,
@@ -51,8 +43,7 @@ function verifyWith(token: string, secret: string): string | null {
     if (typeof payload === 'string' || !payload.sub) return null;
     return payload.sub;
   } catch {
-    // Signature failure, expiry and malformed input are all the same to a
-    // caller: the token is not usable. Never leak which one it was.
+    // Expired, forged and malformed are deliberately indistinguishable.
     return null;
   }
 }

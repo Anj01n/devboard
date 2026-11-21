@@ -12,12 +12,8 @@ import {
 import { describeLayout, resetDatabase } from './helpers/db';
 
 /**
- * Authorization tests. `requireAuth` answers "who are you"; everything here is
- * about the second question — "may you have THIS object" — which is where IDOR
- * lives.
- *
- * Cast: alice owns a board, bob is a MEMBER of it, mallory is a stranger with a
- * board of her own.
+ * "May you have THIS object" — where IDOR lives. alice owns a board, bob is a
+ * member of it, mallory is a stranger with a board of her own.
  */
 interface World {
   alice: DirectUser;
@@ -45,7 +41,7 @@ beforeEach(async () => {
   const boardId = await createBoard(alice.token, 'Alice private board');
   const columnId = await createColumn(alice.token, boardId, 'To Do');
   const cardId = await createCard(alice.token, columnId, 'Secret card');
-  // Simulates an accepted invite; the members module comes later.
+  // Inserted directly: these tests are about access, not about inviting.
   await prisma.membership.create({ data: { boardId, userId: bob.id, role: 'MEMBER' } });
 
   const malloryBoard = await createBoard(mallory.token, 'Mallory board');
@@ -139,11 +135,7 @@ describe('IDOR through the URL', () => {
 });
 
 describe('404 vs 403', () => {
-  /**
-   * The point of answering 404 to a non-member: from the outside, "exists but
-   * not yours" must be indistinguishable from "does not exist". Not just the
-   * status — the whole response, or the body becomes the oracle instead.
-   */
+  /** The whole response must match, or the body becomes the oracle instead of the status. */
   it.each([
     ['board', (id: string): RouteCase => ({ method: 'get', path: `/api/boards/${id}` })],
     [

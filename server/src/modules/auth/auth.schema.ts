@@ -1,18 +1,12 @@
 import { z } from 'zod';
 
-/**
- * bcrypt hashes at most the first 72 BYTES of input and silently ignores the
- * rest. Capping the password here makes that limit explicit instead of letting
- * two different long passwords quietly become the same hash.
- */
+// bcrypt ignores everything past 72 bytes, so two long passwords could share a hash.
 const password = z.string().min(8, 'at least 8 characters').max(72, 'at most 72 characters');
 
 export const email = z
   .email('must be a valid email')
   .max(254)
-  // Emails are case-insensitive in practice; normalising on the way in stops
-  // "Nikita@x.com" and "nikita@x.com" from becoming two accounts despite the
-  // UNIQUE index.
+  // Without this, "A@x.com" and "a@x.com" would be two accounts despite the UNIQUE index.
   .transform((value) => value.trim().toLowerCase());
 
 export const registerSchema = z.object({
@@ -23,8 +17,7 @@ export const registerSchema = z.object({
 
 export const loginSchema = z.object({
   email,
-  // Deliberately NOT the `password` rule: login must not reveal the password
-  // policy, and an old account may predate the current rules.
+  // Not the `password` rule: login must not reveal the policy, and old accounts may predate it.
   password: z.string().min(1, 'required').max(72),
 });
 

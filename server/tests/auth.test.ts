@@ -221,15 +221,8 @@ describe('refresh token rotation', () => {
   });
 
   /**
-   * The race the compare-and-set exists for. Two refreshes of the same token
-   * arrive together; both may read it as unrevoked. Only one UPDATE can match
-   * `revokedAt IS NULL`, so exactly one succeeds — one stolen token must never
-   * become two live sessions.
-   *
-   * Needs a database where two connections are two sessions that can block on
-   * each other's row locks. The local `prisma dev` server is not one (see
-   * tests/setup/global-setup.ts), so there this is reported as skipped rather
-   * than passing without having tested anything.
+   * One stolen token must never become two sessions. Needs real row locks, so
+   * on `prisma dev` it is reported as skipped rather than passing vacuously.
    */
   const itWithRealConcurrency = process.env['TEST_DB_REAL_CONCURRENCY'] === 'true' ? it : it.skip;
 

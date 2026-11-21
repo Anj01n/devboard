@@ -10,19 +10,13 @@ import {
   updateCardSchema,
 } from './card.schema';
 
-/**
- * Mounted at /api/columns/:columnId/cards, inside the column's own sub-router —
- * so requireColumnAccess has already run and creation needs no guard of its own.
- */
+/** Nested under /columns/:columnId, so requireColumnAccess has already run. */
 export const columnCardRoutes = Router({ mergeParams: true });
 columnCardRoutes.post('/', validateBody(createCardSchema), cardController.create);
 
-/** Mounted at /api/cards. */
 export const cardRoutes = Router();
 cardRoutes.use(requireAuth);
 
-// Same structural rule as boards: the guard belongs to the branch, not to the
-// individual routes, so a future /:cardId/... route cannot skip it.
 const singleCardRoutes = Router({ mergeParams: true });
 singleCardRoutes.use(validateParams(cardIdParamSchema));
 singleCardRoutes.use(requireCardAccess);

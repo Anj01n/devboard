@@ -6,13 +6,11 @@ import { loginSchema, registerSchema } from './auth.schema';
 
 export const authRoutes = Router();
 
-// Public — validated at the boundary before the controller ever runs.
 authRoutes.post('/register', validateBody(registerSchema), authController.register);
 authRoutes.post('/login', validateBody(loginSchema), authController.login);
 
-// No body to validate: the credential is the httpOnly cookie.
+// The credential is the httpOnly cookie, so there is no body to validate.
 authRoutes.post('/refresh', authController.refresh);
 authRoutes.post('/logout', authController.logout);
 
-// Protected — the guard runs first and attaches req.userId.
 authRoutes.get('/me', requireAuth, authController.me);

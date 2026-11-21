@@ -12,17 +12,13 @@ import {
 } from './column.schema';
 
 /**
- * Mounted at /api/boards/:boardId/columns, inside the board's sub-router.
- *
- * Creating a column is a board-scoped act — it needs a board to belong to — so
- * it lives under the board and inherits requireBoardMember. Everything that
- * addresses an EXISTING column is reachable by column id alone, which is what
- * a drag-and-drop client actually has in hand.
+ * Creating needs a board, so it nests under /boards/:boardId and inherits its
+ * guard. Existing columns are addressed by id alone, which is what a
+ * drag-and-drop client has in hand.
  */
 export const boardColumnRoutes = Router({ mergeParams: true });
 boardColumnRoutes.post('/', validateBody(createColumnSchema), columnController.create);
 
-/** Mounted at /api/columns. */
 export const columnRoutes = Router();
 columnRoutes.use(requireAuth);
 
@@ -34,7 +30,6 @@ singleColumnRoutes.patch('/', validateBody(updateColumnSchema), columnController
 singleColumnRoutes.delete('/', columnController.remove);
 singleColumnRoutes.patch('/move', validateBody(moveColumnSchema), columnController.move);
 
-// Card creation nests here, so it inherits the column access check for free.
 singleColumnRoutes.use('/cards', columnCardRoutes);
 
 columnRoutes.use('/:columnId', singleColumnRoutes);

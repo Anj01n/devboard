@@ -9,26 +9,15 @@ const columnSelect = {
   position: true,
 } as const;
 
-/**
- * ── Ordering strategy: dense integers, 0..n-1 ──────────────────────────────
- *
- * A move shifts its neighbours instead of inventing a value between them. The
- * cost is that a move writes more than one row — but crucially it is a fixed
- * number of STATEMENTS, not one per row: the shift is a single bulk UPDATE
- * whose cost does not grow with the length of the list.
- *
- * Everything runs in a transaction, because the intermediate state (two rows
- * briefly sharing a position, or a gap) must never be visible to a concurrent
- * reader. This is also exactly why the schema puts a plain index, not a UNIQUE
- * constraint, on (board_id, position): a non-deferrable unique constraint would
- * reject that intermediate state and the shift could not be expressed at all.
- *
- * The alternative — fractional or LexoRank-style keys — writes one row per
- * move, and would be the right call for very long lists or for conflict-free
- * concurrent inserts. With tens of columns per board, it buys nothing here.
+/*
+ * Positions are dense integers 0..n-1. A move shifts its neighbours with one
+ * bulk UPDATE, inside a transaction so no reader sees the intermediate state.
+ * That intermediate state (two rows sharing a position) is also why
+ * (board_id, position) has a plain index, not a UNIQUE constraint.
+ * Fractional keys would write one row per move, but buy nothing at tens of
+ * columns per board.
  */
 
-/** Appends to the end of the board. */
 export function createColumn(boardId: string, input: CreateColumnInput) {
   return prisma.$transaction(async (tx) => {
     const last = await tx.column.aggregate({
@@ -55,7 +44,7 @@ export function updateColumn(columnId: string, input: UpdateColumnInput) {
   });
 }
 
-/** Deletes the column (its cards cascade) and closes the gap it leaves behind. */
+/** Cards cascade with the column; the positions after it close the gap. */
 export async function deleteColumn(columnId: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const column = await tx.column.delete({
@@ -63,9 +52,6 @@ export async function deleteColumn(columnId: string): Promise<void> {
       select: { boardId: true, position: true },
     });
 
-    // Without this the board would be left with positions like 0,1,3 — still
-    // correctly ordered, but no longer dense, and every later move would have
-    // to reason about holes.
     await tx.column.updateMany({
       where: { boardId: column.boardId, position: { gt: column.position } },
       data: { position: { decrement: 1 } },
@@ -73,14 +59,6 @@ export async function deleteColumn(columnId: string): Promise<void> {
   });
 }
 
-/**
- * Moves a column to `position` within its board.
- *
- * Direction matters. Moving DOWN means every column strictly between the old
- * and new slot shifts up by one; moving UP means they shift down. Doing both
- * with one generic statement is possible but reads worse than two explicit
- * branches, and this is code meant to be read.
- */
 export async function moveColumn(columnId: string, input: MoveColumnInput) {
   return prisma.$transaction(async (tx) => {
     const current = await tx.column.findUniqueOrThrow({
@@ -89,7 +67,7 @@ export async function moveColumn(columnId: string, input: MoveColumnInput) {
     });
 
     const total = await tx.column.count({ where: { boardId: current.boardId } });
-    // A drag past the end is a normal gesture — clamp rather than reject.
+    // A drag past the end is a normal gesture, so it is clamped rather than rejected.
     const to = Math.min(input.position, total - 1);
     const from = current.position;
 
@@ -123,7 +101,6 @@ export async function moveColumn(columnId: string, input: MoveColumnInput) {
   });
 }
 
-/** Used by the move endpoint's response and by tests. */
 export async function getColumn(columnId: string) {
   const column = await prisma.column.findUnique({
     where: { id: columnId },

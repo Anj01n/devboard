@@ -10,26 +10,15 @@ import {
 } from '../../lib/tokens';
 import type { LoginInput, RegisterInput } from './auth.schema';
 
-/**
- * Cost factor: each +1 doubles the work. 12 is the current sensible default —
- * roughly 250ms per hash on this hardware, which is unnoticeable for a human
- * logging in and brutally expensive for someone testing millions of guesses.
- * bcrypt salts every hash automatically, so identical passwords never produce
- * identical hashes and one rainbow table cannot cover two users.
- */
+/** About 250ms per hash: unnoticeable at login, expensive for mass guessing. */
 const BCRYPT_COST = 12;
 
 /**
- * A real bcrypt hash of a random string nobody knows.
- *
- * Used when login is attempted for an email that does not exist: we compare
- * against this instead of returning early, so a failed login costs the same
- * ~250ms whether or not the account exists. Without it, response time alone
- * tells an attacker which emails are registered (user enumeration).
+ * Compared against when the email is unknown, so a failed login takes the same
+ * time either way and response time does not reveal which emails exist.
  */
 const DUMMY_PASSWORD_HASH = '$2b$12$xDv53PRMTwsrxwkJkGnVHeqyAVnsgGRJb/mZgMfFODkEnReUSSVie';
 
-/** What the client is allowed to see — note the absence of passwordHash. */
 export interface PublicUser {
   id: string;
   email: string;
@@ -42,14 +31,13 @@ export interface AuthResult {
   refreshToken: SignedRefreshToken;
 }
 
-const toPublicUser = (user: { id: string; email: string; name: string }): PublicUser => ({
+const toPublicUser = (user: PublicUser): PublicUser => ({
   id: user.id,
   email: user.email,
   name: user.name,
 });
 
-/** Signs a new pair and records the refresh token so it can be revoked later. */
-async function issueTokens(user: { id: string; email: string; name: string }): Promise<AuthResult> {
+async function issueTokens(user: PublicUser): Promise<AuthResult> {
   const refreshToken = signRefreshToken(user.id);
 
   await prisma.refreshToken.create({
@@ -82,13 +70,12 @@ export async function register(input: RegisterInput): Promise<AuthResult> {
 export async function login(input: LoginInput): Promise<AuthResult> {
   const user = await prisma.user.findUnique({ where: { email: input.email } });
 
-  // Same work, same error message, same timing for "no such user" and
-  // "wrong password" — the client cannot tell the two apart.
   const passwordMatches = await bcrypt.compare(
     input.password,
     user?.passwordHash ?? DUMMY_PASSWORD_HASH,
   );
 
+  // One message for both cases, so the client cannot tell them apart.
   if (!user || !passwordMatches) {
     throw HttpError.unauthorized('Invalid email or password');
   }
@@ -96,15 +83,11 @@ export async function login(input: LoginInput): Promise<AuthResult> {
   return issueTokens(user);
 }
 
-/**
- * Exchanges a refresh token for a new pair, ROTATING it: the presented token is
- * revoked and a fresh one takes its place. A refresh token is therefore
- * single-use, which bounds the damage of a leaked one.
- */
+/** Refresh tokens are single-use: each refresh revokes the presented token. */
 export async function refresh(rawToken: string | undefined): Promise<AuthResult> {
   if (!rawToken) throw HttpError.unauthorized('Missing refresh token');
 
-  // Cheap check first: a forged or expired token dies here without a DB round trip.
+  // Forged or expired tokens fail here without touching the database.
   const userIdFromToken = verifyRefreshToken(rawToken);
   if (!userIdFromToken) throw HttpError.unauthorized('Invalid refresh token');
 
@@ -116,12 +99,8 @@ export async function refresh(rawToken: string | undefined): Promise<AuthResult>
   if (!stored) throw HttpError.unauthorized('Refresh token is not recognised');
 
   if (stored.revokedAt) {
-    /**
-     * The token was already rotated, yet someone is presenting it again.
-     * The legitimate client would be holding its replacement, so this is most
-     * likely a stolen copy being replayed. We cannot tell victim from thief,
-     * so we revoke the user's ENTIRE token family and force a fresh login.
-     */
+    // A rotated token presented again is most likely a stolen copy. Victim and
+    // thief are indistinguishable, so every session of the user is revoked.
     await prisma.refreshToken.updateMany({
       where: { userId: stored.userId, revokedAt: null },
       data: { revokedAt: new Date() },
@@ -144,11 +123,8 @@ export async function refresh(rawToken: string | undefined): Promise<AuthResult>
       },
     });
 
-    // Compare-and-set: the `revokedAt: null` in the WHERE clause is the guard.
-    // If two requests race with the same token, only one UPDATE matches a row;
-    // the loser sees count 0, throws, and its `create` above is rolled back
-    // with the transaction. Without this, both would succeed and one stolen
-    // token would quietly become two valid sessions.
+    // Compare-and-set: of two concurrent refreshes with the same token only one
+    // matches `revokedAt: null`; the other throws and its insert rolls back.
     const claimed = await tx.refreshToken.updateMany({
       where: { id: stored.id, revokedAt: null },
       data: { revokedAt: new Date(), replacedByTokenId: created.id },
@@ -166,11 +142,7 @@ export async function refresh(rawToken: string | undefined): Promise<AuthResult>
   };
 }
 
-/**
- * Revokes the presented token. Deliberately silent about unknown tokens:
- * logging out is not an operation that should report anything back to a caller
- * holding a token we do not recognise.
- */
+/** Silent about unknown tokens: logout reports nothing to the caller. */
 export async function logout(rawToken: string | undefined): Promise<void> {
   if (!rawToken) return;
 
@@ -182,8 +154,7 @@ export async function logout(rawToken: string | undefined): Promise<void> {
 
 export async function getCurrentUser(userId: string): Promise<PublicUser> {
   const user = await prisma.user.findUnique({ where: { id: userId } });
-  // The access token is valid, but the account is gone — e.g. deleted while the
-  // 15-minute token was still alive.
+  // A still-valid access token can outlive its account.
   if (!user) throw HttpError.unauthorized('Account no longer exists');
   return toPublicUser(user);
 }

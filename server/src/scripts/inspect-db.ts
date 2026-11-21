@@ -1,15 +1,9 @@
 import { prisma } from '../lib/prisma';
 
 /**
- * Prints what is in the database: accounts, open sessions, boards.
- *
- * Exists because Prisma Studio cannot talk to the local `prisma dev` server —
- * its introspection uses named prepared statements, which that server (PGlite
- * behind a wire-protocol shim) rejects with SQL state 26000. Against a real
- * Postgres, `npm run db:studio` is the better tool and this script is only a
- * quick summary.
- *
- * Read-only: it never writes anything.
+ * Read-only summary of accounts, sessions and boards. Exists because Prisma
+ * Studio cannot talk to `prisma dev` (PGlite rejects its named prepared
+ * statements); on real Postgres use `npm run db:studio`.
  */
 
 const line = (char = '=') => console.log(char.repeat(78));
@@ -24,9 +18,7 @@ async function main() {
       name: true,
       createdAt: true,
       _count: { select: { ownedBoards: true, memberships: true } },
-      // A live refresh token IS the session: with stateless access tokens the
-      // server keeps no "who is online" list, and this table is the closest
-      // thing to one.
+      // With stateless access tokens, a live refresh token is the session.
       refreshTokens: {
         where: { revokedAt: null, expiresAt: { gt: now } },
         select: { createdAt: true, expiresAt: true },

@@ -6,13 +6,7 @@ import { getBoardId, getBoardRole } from './board.access';
 import type { CreateBoardInput, UpdateBoardInput } from './board.schema';
 import * as boardService from './board.service';
 
-/**
- * Thin by design: read the request, call the service, shape the response.
- * Note that no handler below re-checks permissions — by the time any of the
- * /:boardId handlers runs, requireBoardMember has already proven access. The
- * authorization decision lives in exactly one place (board.access.ts), which is
- * what makes it auditable.
- */
+// No handler re-checks permissions: board.access.ts is the one place that decides.
 
 export async function create(req: TypedRequest<CreateBoardInput>, res: Response): Promise<void> {
   const board = await boardService.createBoard(getUserId(req), req.body);

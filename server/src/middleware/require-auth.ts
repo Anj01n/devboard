@@ -2,11 +2,7 @@ import type { Request, RequestHandler } from 'express';
 import { HttpError } from '../lib/http-error';
 import { verifyAccessToken } from '../lib/tokens';
 
-/**
- * Gate for protected routes. Note what it does NOT do: it never touches the
- * database. The signature alone proves the token was issued by us and has not
- * expired, which is the whole point of a stateless access token.
- */
+/** Never touches the database: the signature alone proves the token is ours and current. */
 export const requireAuth: RequestHandler = (req, _res, next) => {
   const header = req.headers.authorization;
 
@@ -25,11 +21,7 @@ export const requireAuth: RequestHandler = (req, _res, next) => {
   next();
 };
 
-/**
- * Reads the id the guard attached. If the guard was never mounted on the route
- * this throws instead of returning `undefined` — a wiring mistake becomes a
- * 500 in development rather than a query that silently matches nothing.
- */
+/** Throws if the guard was not mounted, rather than letting `undefined` reach a query. */
 export function getUserId(req: Request): string {
   if (!req.userId) {
     throw new Error('getUserId() called on a route without the requireAuth guard');

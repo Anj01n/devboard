@@ -3,11 +3,6 @@ import { createApp } from '../../src/app';
 import { prisma } from '../../src/lib/prisma';
 import { signAccessToken } from '../../src/lib/tokens';
 
-/**
- * The app is built from the same factory the server uses, and supertest drives
- * it in-process — no port is opened. This is the payoff of `createApp()` being
- * a factory instead of a module that calls `listen()` on import.
- */
 const app = createApp();
 export const api = () => request(app);
 
@@ -18,10 +13,7 @@ export const uniqueEmail = (label: string) => `${label}-${Date.now()}-${++sequen
 
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
-/**
- * Pulls "devboard_refresh=<value>" out of a response, ready to send back in a
- * Cookie header. Returns the full Set-Cookie line too, for attribute checks.
- */
+/** `pair` goes back in a Cookie header; `raw` is the Set-Cookie line, for attribute checks. */
 export function readRefreshCookie(res: request.Response): { pair: string; raw: string } | null {
   const header: unknown = res.headers['set-cookie'];
   const lines = Array.isArray(header) ? header.filter((h) => typeof h === 'string') : [];
@@ -58,12 +50,7 @@ export interface DirectUser {
   token: string;
 }
 
-/**
- * A user created straight in the database, with a token signed by the real
- * signing function. For tests where authentication is NOT the subject: it
- * skips bcrypt (~250ms per user by design) without faking anything the code
- * under test depends on — the guard verifies this token exactly as any other.
- */
+/** Skips bcrypt (~250ms) for tests where auth is not the subject; the token is real. */
 export async function createUserDirect(label = 'user'): Promise<DirectUser> {
   const user = await prisma.user.create({
     data: { email: uniqueEmail(label), name: label, passwordHash: 'not-a-real-hash' },
