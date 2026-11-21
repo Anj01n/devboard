@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { getUserId } from '../../middleware/require-auth';
+import { emitToBoard } from '../../realtime/server';
 import type { TypedRequest } from '../../types/http';
 import { getBoardId, getBoardRole } from './board.access';
 import type { CreateBoardInput, UpdateBoardInput } from './board.schema';
@@ -30,10 +31,15 @@ export async function getOne(req: Request, res: Response): Promise<void> {
 
 export async function update(req: TypedRequest<UpdateBoardInput>, res: Response): Promise<void> {
   const board = await boardService.updateBoard(getBoardId(req), req.body);
+
+  emitToBoard(board.id, 'board:updated', { boardId: board.id, title: board.title }, req.socketId);
   res.json({ board: { ...board, role: getBoardRole(req) } });
 }
 
 export async function remove(req: Request, res: Response): Promise<void> {
-  await boardService.deleteBoard(getBoardId(req));
+  const boardId = getBoardId(req);
+  await boardService.deleteBoard(boardId);
+
+  emitToBoard(boardId, 'board:deleted', { boardId }, req.socketId);
   res.status(204).send();
 }

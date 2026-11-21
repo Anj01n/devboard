@@ -20,6 +20,8 @@ declare global {
        * for /columns/:columnId and /cards/:cardId. Also the Socket.io room name.
        */
       boardId?: string;
+      /** From X-Socket-Id: excluded from this request's broadcast. */
+      socketId?: string;
     }
   }
 }

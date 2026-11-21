@@ -3,6 +3,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
+import { captureSocketId } from './middleware/socket-id';
 import { authRoutes } from './modules/auth/auth.routes';
 import { boardRoutes } from './modules/boards/board.routes';
 import { cardRoutes } from './modules/cards/card.routes';
@@ -29,6 +30,7 @@ export function createApp(): Express {
   // Populates req.cookies — the refresh token is read from there, never from
   // the request body.
   app.use(cookieParser());
+  app.use(captureSocketId);
 
   // Liveness probe — used by Docker/Render health checks.
   app.get('/health', (_req, res) => {

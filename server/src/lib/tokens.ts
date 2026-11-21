@@ -63,6 +63,13 @@ export const verifyAccessToken = (token: string): string | null =>
 export const verifyRefreshToken = (token: string): string | null =>
   verifyWith(token, env.JWT_REFRESH_SECRET);
 
+/** Only for a token verify already accepted: decode does not check the signature. */
+export function accessTokenExpiry(token: string): Date | null {
+  const decoded = jwt.decode(token);
+  if (!decoded || typeof decoded === 'string' || !decoded.exp) return null;
+  return new Date(decoded.exp * 1000);
+}
+
 /**
  * What actually goes into the database. See the RefreshToken model for why
  * this is SHA-256 and not bcrypt.
