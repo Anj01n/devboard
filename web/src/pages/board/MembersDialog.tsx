@@ -5,6 +5,9 @@ import { membersApi } from '../../api/members';
 import { queryKeys } from '../../api/query-keys';
 import type { Member } from '../../api/types';
 import { useAuth } from '../../auth/useAuth';
+import { Avatar } from '../../components/Avatar';
+import dialog from '../../components/Dialog.module.css';
+import { Icon } from '../../components/Icon';
 import controls from '../../styles/controls.module.css';
 import styles from './MembersDialog.module.css';
 
@@ -68,84 +71,102 @@ export function MembersDialog({ boardId, isOwner, onClose }: Props) {
   const error = invite.error ?? remove.error;
 
   return (
-    <dialog ref={ref} className={styles.dialog} aria-labelledby="members-title" onClose={onClose}>
-      <header className={styles.header}>
-        <h2 id="members-title" className={styles.title}>
+    <dialog ref={ref} className={dialog.dialog} aria-labelledby="members-title" onClose={onClose}>
+      <header className={dialog.head}>
+        <h2 id="members-title" className={dialog.title}>
           Members
         </h2>
-        <button className={controls.ghost} type="button" onClick={() => ref.current?.close()}>
-          Close
+        <button
+          type="button"
+          className={controls.iconButton}
+          aria-label="Close"
+          onClick={() => ref.current?.close()}
+        >
+          <Icon name="close" />
         </button>
       </header>
 
-      {isOwner && (
-        <form className={styles.invite} onSubmit={handleInvite}>
-          <input
-            className={controls.input}
-            type="email"
-            value={email}
-            placeholder="Email of a registered user"
-            aria-label="Email to invite"
-            required
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <button className={controls.primary} type="submit" disabled={invite.isPending}>
-            {invite.isPending ? 'Inviting…' : 'Invite'}
-          </button>
-        </form>
-      )}
+      <div className={dialog.body}>
+        {isOwner && (
+          <form className={styles.invite} onSubmit={handleInvite}>
+            <input
+              className={controls.input}
+              type="email"
+              value={email}
+              placeholder="Email of a registered user"
+              aria-label="Email to invite"
+              required
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <button className={controls.primary} type="submit" disabled={invite.isPending}>
+              {invite.isPending ? 'Inviting…' : 'Invite'}
+            </button>
+          </form>
+        )}
 
-      {error && (
-        <p className={controls.error} role="alert">
-          {error.message}
-        </p>
-      )}
+        {error && (
+          <p className={controls.alert} role="alert">
+            {error.message}
+          </p>
+        )}
 
-      {members.isPending && <p className={controls.muted}>Loading members…</p>}
-      {members.isError && <p className={controls.error}>{members.error.message}</p>}
+        {members.isPending && (
+          <div className={styles.list} aria-busy="true" aria-label="Loading members">
+            {[0, 1].map((row) => (
+              <span key={row} className={`${controls.skeleton} ${styles.skeletonRow}`} />
+            ))}
+          </div>
+        )}
+        {members.isError && <p className={controls.error}>{members.error.message}</p>}
 
-      {members.data && (
-        <ul className={styles.list}>
-          {members.data.map((member) => {
-            const isSelf = member.userId === user?.id;
-            const canRemove = isOwner && member.role === 'MEMBER';
+        {members.data && (
+          <ul className={styles.list}>
+            {members.data.map((member) => {
+              const isSelf = member.userId === user?.id;
+              const canRemove = isOwner && member.role === 'MEMBER';
 
-            return (
-              <li key={member.userId} className={styles.row}>
-                <div className={styles.identity}>
-                  <span className={styles.name}>
-                    {member.name}
-                    {isSelf && <span className={controls.muted}> (you)</span>}
+              return (
+                <li key={member.userId} className={styles.row}>
+                  <Avatar name={member.name} />
+                  <div className={styles.identity}>
+                    <span>
+                      {member.name}
+                      {isSelf && <span className={controls.subtle}> · you</span>}
+                    </span>
+                    <span className={styles.email}>{member.email}</span>
+                  </div>
+                  <span className={styles.role}>
+                    {member.role === 'OWNER' ? 'Owner' : 'Member'}
                   </span>
-                  <span className={styles.email}>{member.email}</span>
-                </div>
-                <span className={styles.role}>{member.role === 'OWNER' ? 'Owner' : 'Member'}</span>
-                {canRemove && (
-                  <button
-                    className={controls.ghost}
-                    type="button"
-                    disabled={remove.isPending}
-                    aria-label={`Remove ${member.name}`}
-                    onClick={() => remove.mutate(member.userId)}
-                  >
-                    Remove
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                  {canRemove && (
+                    <button
+                      className={controls.ghost}
+                      type="button"
+                      disabled={remove.isPending}
+                      aria-label={`Remove ${member.name}`}
+                      onClick={() => remove.mutate(member.userId)}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
 
       {!isOwner && (
-        <button
-          className={controls.danger}
-          type="button"
-          disabled={remove.isPending}
-          onClick={confirmLeave}
-        >
-          Leave board
-        </button>
+        <footer className={dialog.footer}>
+          <button
+            className={controls.danger}
+            type="button"
+            disabled={remove.isPending}
+            onClick={confirmLeave}
+          >
+            Leave board
+          </button>
+        </footer>
       )}
     </dialog>
   );

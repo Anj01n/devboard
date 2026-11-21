@@ -1,57 +1,44 @@
-.dialog {
-  width: min(32rem, calc(100vw - 2rem));
-  padding: 1.5rem;
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius) * 2);
-  background: var(--surface);
+.title,
+.description {
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
   color: var(--text);
-  box-shadow: var(--shadow);
+  font: inherit;
+  transition:
+    background var(--duration) var(--ease),
+    border-color var(--duration) var(--ease);
 }
 
-.dialog::backdrop {
-  background: rgb(0 0 0 / 0.6);
-}
-
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.context {
-  margin: 0 0 0.5rem;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
-
-.label {
-  font-size: 0.875rem;
+.title {
+  height: 32px;
+  margin: 0 calc(var(--space-2) * -1);
+  width: calc(100% + 2 * var(--space-2));
+  padding: 0 var(--space-2);
+  font-size: var(--text-lg);
   font-weight: 600;
 }
 
-.textarea {
-  font: inherit;
-  padding: 0.5rem 0.7rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-raised);
-  color: var(--text);
+.description {
+  min-height: 120px;
+  padding: var(--space-2);
+  border-color: var(--border);
+  background: var(--bg);
+  line-height: 1.5;
   resize: vertical;
 }
 
-.textarea:focus-visible {
+.description::placeholder {
+  color: var(--text-subtle);
+}
+
+.title:hover {
+  background: var(--surface-hover);
+}
+
+.title:focus-visible,
+.description:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.actions {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-
-.rightActions {
-  display: flex;
-  gap: 0.5rem;
+  outline-offset: 0;
 }

@@ -1,6 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Card } from '../../api/types';
+import dialog from '../../components/Dialog.module.css';
+import { Icon } from '../../components/Icon';
 import controls from '../../styles/controls.module.css';
 import styles from './CardDialog.module.css';
 import type { BoardActions } from './useBoardActions';
@@ -12,13 +14,7 @@ interface Props {
   onClose: () => void;
 }
 
-/**
- * Card details, in a native <dialog> opened with showModal().
- *
- * The platform element does what a hand-rolled modal has to reimplement badly:
- * it traps focus, closes on Escape, restores focus to the trigger, and makes
- * the rest of the page inert.
- */
+/** A native <dialog>: focus trap, Escape and an inert page come from the platform. */
 export function CardDialog({ card, columnTitle, actions, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [title, setTitle] = useState(card.title);
@@ -32,8 +28,7 @@ export function CardDialog({ card, columnTitle, actions, onClose }: Props) {
     mutationFn: () =>
       actions.updateCard(card.id, {
         title: title.trim(),
-        // An emptied textarea clears the field; the server distinguishes null
-        // ("clear it") from an absent key ("leave it alone").
+        // null clears the description; an absent key would leave it unchanged.
         description: description.trim() === '' ? null : description.trim(),
       }),
     onSuccess: onClose,
@@ -53,44 +48,48 @@ export function CardDialog({ card, columnTitle, actions, onClose }: Props) {
   const error = save.error ?? remove.error;
 
   return (
-    // onClose fires for Escape and for dialog.close() alike, so the parent
-    // state is cleared no matter how the dialog went away.
-    <dialog ref={ref} className={styles.dialog} onClose={onClose}>
-      <form className={styles.form} onSubmit={handleSubmit}>
-        <p className={styles.context}>in {columnTitle}</p>
+    // onClose fires for Escape and close() alike, so parent state always clears.
+    <dialog ref={ref} className={dialog.dialog} aria-labelledby="card-title" onClose={onClose}>
+      <form onSubmit={handleSubmit}>
+        <header className={dialog.head}>
+          <span className={dialog.context}>in {columnTitle}</span>
+          <button
+            type="button"
+            className={controls.iconButton}
+            aria-label="Close"
+            onClick={() => ref.current?.close()}
+          >
+            <Icon name="close" />
+          </button>
+        </header>
 
-        <label className={styles.label} htmlFor="card-title">
-          Title
-        </label>
-        <input
-          id="card-title"
-          className={controls.input}
-          value={title}
-          maxLength={200}
-          required
-          onChange={(e) => setTitle(e.target.value)}
-        />
+        <div className={dialog.body}>
+          <input
+            id="card-title"
+            className={styles.title}
+            aria-label="Title"
+            value={title}
+            maxLength={200}
+            required
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <textarea
+            className={styles.description}
+            aria-label="Description"
+            value={description}
+            maxLength={2000}
+            rows={6}
+            placeholder="Add a description…"
+            onChange={(e) => setDescription(e.target.value)}
+          />
+          {error && (
+            <p className={controls.alert} role="alert">
+              {error.message}
+            </p>
+          )}
+        </div>
 
-        <label className={styles.label} htmlFor="card-description">
-          Description
-        </label>
-        <textarea
-          id="card-description"
-          className={styles.textarea}
-          value={description}
-          maxLength={2000}
-          rows={6}
-          placeholder="Add more detail…"
-          onChange={(e) => setDescription(e.target.value)}
-        />
-
-        {error && (
-          <p className={controls.error} role="alert">
-            {error.message}
-          </p>
-        )}
-
-        <div className={styles.actions}>
+        <footer className={dialog.footer}>
           <button
             className={controls.danger}
             type="button"
@@ -99,7 +98,7 @@ export function CardDialog({ card, columnTitle, actions, onClose }: Props) {
           >
             Delete card
           </button>
-          <div className={styles.rightActions}>
+          <div className={dialog.footerEnd}>
             <button className={controls.ghost} type="button" onClick={() => ref.current?.close()}>
               Cancel
             </button>
@@ -107,7 +106,7 @@ export function CardDialog({ card, columnTitle, actions, onClose }: Props) {
               {save.isPending ? 'Saving…' : 'Save'}
             </button>
           </div>
-        </div>
+        </footer>
       </form>
     </dialog>
   );

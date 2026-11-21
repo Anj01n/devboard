@@ -1,10 +1,12 @@
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { useMutation } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Column } from '../../api/types';
+import { Icon } from '../../components/Icon';
 import { InlineCreate } from '../../components/InlineCreate';
 import { InlineEdit } from '../../components/InlineEdit';
+import { Menu, MenuItem } from '../../components/Menu';
 import controls from '../../styles/controls.module.css';
 import styles from './Board.module.css';
 import { SortableCard } from './SortableCard';
@@ -20,35 +22,27 @@ interface Props {
 }
 
 export function ColumnView({ column, actions, onOpenCard, handle, headerProps }: Props) {
+  const [adding, setAdding] = useState(false);
   const rename = useMutation({
     mutationFn: (title: string) => actions.renameColumn(column.id, title),
   });
   const remove = useMutation({ mutationFn: () => actions.deleteColumn(column.id) });
 
-  /**
-   * The free space under the last card is a drop target, so a card can be
-   * dropped at the end of a list — and into an empty column, which has no
-   * cards to aim at.
-   *
-   * It is a strip AFTER the cards rather than the whole <ul>, and that matters
-   * for keyboard dragging. The arrow keys pick the drop target whose corners
-   * are nearest; a target spanning the entire list starts at almost the same
-   * y as the first card, so in a short column it beat the next card and the
-   * selection got stuck on the list itself, moving one pixel per keypress.
-   * (With three cards the list was tall enough that the card won — it worked
-   * by luck, not by design.) A strip below the cards can never be nearer than
-   * the card directly beneath.
+  /*
+   * A strip after the cards, not the whole list: keyboard dragging picks the
+   * nearest target by its corners, and a list-sized target beat the next card
+   * in short columns, trapping the selection on the list itself.
    */
   const { setNodeRef, isOver } = useDroppable({
     id: `body:${column.id}`,
     data: { type: 'column-body', columnId: column.id },
   });
 
+  const isEmpty = column.cards.length === 0;
+
   const confirmDelete = () => {
     const count = column.cards.length;
     const detail = count > 0 ? ` and its ${count} card${count === 1 ? '' : 's'}` : '';
-    // A native confirm for a destructive, cascading action: it is keyboard
-    // accessible and impossible to miss, which a custom popover has to earn.
     if (window.confirm(`Delete the column "${column.title}"${detail}?`)) remove.mutate();
   };
 
@@ -67,19 +61,25 @@ export function ColumnView({ column, actions, onOpenCard, handle, headerProps }:
         <span className={styles.count} aria-label={`${column.cards.length} cards`}>
           {column.cards.length}
         </span>
-        <button
-          type="button"
-          className={controls.ghost}
-          aria-label={`Delete column ${column.title}`}
-          disabled={remove.isPending}
-          onClick={confirmDelete}
-        >
-          ×
-        </button>
+        <span className={styles.columnActions}>
+          <button
+            type="button"
+            className={controls.iconButton}
+            aria-label={`Add a card to ${column.title}`}
+            onClick={() => setAdding(true)}
+          >
+            <Icon name="plus" size={14} />
+          </button>
+          <Menu label={`Actions for column ${column.title}`}>
+            <MenuItem tone="danger" onSelect={confirmDelete}>
+              Delete column
+            </MenuItem>
+          </Menu>
+        </span>
       </header>
 
       {(rename.isError || remove.isError) && (
-        <p className={controls.error} role="alert">
+        <p className={controls.alert} role="alert">
           {(rename.error ?? remove.error)?.message}
         </p>
       )}
@@ -101,16 +101,25 @@ export function ColumnView({ column, actions, onOpenCard, handle, headerProps }:
             ref={setNodeRef}
             className={styles.dropZone}
             data-over={isOver || undefined}
-            aria-hidden="true"
-          />
+            data-empty={isEmpty || undefined}
+          >
+            {isEmpty && (
+              <span className={styles.emptyText}>
+                <span>No cards</span>
+                <span>Drag a card here or add one</span>
+              </span>
+            )}
+          </li>
         </ul>
       </SortableContext>
 
       <InlineCreate
-        triggerLabel="+ Add a card"
+        triggerLabel="Add card"
         placeholder="Card title"
         submitLabel="Add card"
         maxLength={200}
+        open={adding}
+        onOpenChange={setAdding}
         onCreate={(title) => actions.createCard(column.id, title)}
       />
     </section>

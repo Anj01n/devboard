@@ -1,72 +1,119 @@
 .page {
   display: flex;
-  flex-direction: column;
   flex: 1;
+  flex-direction: column;
   min-height: 0;
 }
 
-.state {
+/* ── top bar ─────────────────────────────────────────── */
+
+.topbar {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 1rem;
-  padding: 2rem 1.5rem;
+  gap: var(--space-3);
+  height: 48px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--border);
 }
 
-.boardHeader {
+.crumbs {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.25rem 1.5rem 0.75rem;
-}
-
-.boardTitle {
-  margin: 0;
-  font-size: 1.375rem;
-  letter-spacing: -0.01em;
+  gap: var(--space-2);
   min-width: 0;
+  overflow: hidden;
 }
 
-.headerError {
-  padding: 0 1.5rem 0.5rem;
+.crumbLink {
+  color: var(--text-muted);
+}
+
+.crumbLink:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.crumbSeparator {
+  flex-shrink: 0;
+  color: var(--text-subtle);
+}
+
+.boardTitle,
+.columnTitle {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.meta {
+  flex-shrink: 0;
+  color: var(--text-subtle);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.spacer {
+  flex: 1;
 }
 
 /* A quiet board looks the same whether nothing changed or the socket died. */
 .realtime {
-  display: flex;
+  display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 0.4rem;
-  margin-left: auto;
-  font-size: 0.8125rem;
+  gap: 6px;
   color: var(--text-muted);
+  font-size: var(--text-sm);
 }
 
 .realtimeDot {
-  width: 0.5rem;
-  height: 0.5rem;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--text-muted);
+  background: var(--text-subtle);
+  transition:
+    background var(--duration) var(--ease),
+    box-shadow var(--duration) var(--ease);
 }
 
 .realtime[data-status='live'] .realtimeDot {
-  background: #3fb950;
+  background: var(--success);
+  box-shadow: 0 0 0 3px var(--success-soft);
 }
 
 .realtime[data-status='offline'] .realtimeDot {
   background: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-soft);
 }
 
-/* The board scrolls sideways; columns keep their width and the page does not. */
-.columns {
+.members {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.banner {
+  margin: var(--space-3) var(--space-4) 0;
+}
+
+/* ── canvas and columns ──────────────────────────────── */
+
+.canvas {
   display: flex;
+  flex: 1;
   align-items: flex-start;
-  gap: 1rem;
-  padding: 0.5rem 1.5rem 2rem;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-4);
   overflow-x: auto;
 }
 
 .columnWrapper {
-  flex: 0 0 17rem;
+  display: flex;
+  flex: 0 0 264px;
+  max-height: 100%;
 }
 
 .columnWrapper[data-dragging] {
@@ -75,20 +122,22 @@
 
 .column {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 0.75rem;
-  max-height: calc(100vh - 11rem);
-  padding: 0.875rem;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius);
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius) * 2);
 }
 
 .columnHeader {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  /* The header is the column's drag target — say so. */
+  gap: var(--space-2);
+  height: 28px;
+  padding: 0 var(--space-1);
   cursor: grab;
 }
 
@@ -96,163 +145,226 @@
   cursor: grabbing;
 }
 
-.columnTitle {
-  margin: 0;
-  font-size: 0.9375rem;
-  flex: 1;
-  min-width: 0;
+.count {
+  color: var(--text-subtle);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
 }
 
-.count {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  background: var(--surface-raised);
-  border-radius: 999px;
-  padding: 0.1rem 0.45rem;
+.columnActions {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
 }
 
 .cardList {
-  list-style: none;
-  margin: 0;
-  padding: 0.125rem;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 6px;
+  min-height: 0;
+  margin: 0;
+  padding: 2px;
   overflow-y: auto;
-  border-radius: var(--radius);
-  /* Keeps an empty column a large enough drop target to aim at. */
-  min-height: 2.5rem;
+  list-style: none;
 }
 
-/* Fills whatever is left under the cards, so an empty column is a full-height
-   target and a full one still has a strip to drop onto. */
+/* Fills the space under the last card, so a card can be dropped at the end of
+   a list and into an empty column. */
 .dropZone {
-  flex: 1 0 1.75rem;
+  display: grid;
+  flex: 1 0 12px;
+  place-items: center;
+  border: 1px dashed transparent;
   border-radius: var(--radius);
+  transition:
+    background var(--duration) var(--ease),
+    border-color var(--duration) var(--ease);
+}
+
+.dropZone[data-empty] {
+  min-height: 88px;
+  border-color: var(--border);
 }
 
 .dropZone[data-over] {
+  border-color: var(--accent);
   background: var(--accent-soft);
-  outline: 2px dashed var(--accent);
-  outline-offset: -2px;
 }
+
+.emptyText {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--text-subtle);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.addColumn {
+  flex: 0 0 auto;
+}
+
+/* ── cards ───────────────────────────────────────────── */
 
 .card {
-  border-radius: var(--radius);
-}
-
-.card[data-dragging] {
-  opacity: 0.35;
-}
-
-.cardInner {
-  display: flex;
-  align-items: stretch;
-  gap: 0.25rem;
+  position: relative;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  /* A card sits above its column, so it is the lighter of the two. */
   background: var(--surface-raised);
-  /* The whole card can be picked up, so the cursor has to advertise it —
-     a grip alone leaves dragging undiscoverable. */
   cursor: grab;
+  transition:
+    background var(--duration) var(--ease),
+    border-color var(--duration) var(--ease);
 }
 
-.cardInner:active {
+.card:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.card:active {
   cursor: grabbing;
 }
 
-.cardInner:hover {
-  border-color: var(--accent);
+/* The source stays behind as an empty slot while the overlay follows the pointer. */
+.card[data-dragging] {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: transparent;
+}
+
+.card[data-dragging] > * {
+  visibility: hidden;
 }
 
 .cardButton {
-  font: inherit;
-  text-align: left;
-  flex: 1;
-  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.6rem 0.7rem 0.6rem 0;
-  border: none;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 28px 10px var(--space-3);
+  border: 0;
   border-radius: var(--radius);
   background: transparent;
   color: var(--text);
+  font: inherit;
+  text-align: left;
   cursor: inherit;
-}
-
-.cardButton:disabled {
-  cursor: default;
 }
 
 .cardButton:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline-offset: 1px;
 }
 
 .cardTitle {
+  font-weight: 500;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
-.cardDescription {
-  font-size: 0.8125rem;
-  color: var(--text-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.handle {
+.cardMeta {
   display: flex;
   align-items: center;
-  padding: 0 0.15rem;
-  border: none;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--text-muted);
-  cursor: grab;
-  touch-action: none; /* the pointer sensor needs the gesture, not a scroll */
-  line-height: 1;
+  gap: var(--space-2);
+  color: var(--text-subtle);
 }
 
-.handle:hover {
-  color: var(--text);
+/* Pointer users drag the whole card; the handle is for keyboard users and
+   appears only while it has keyboard focus. */
+.handle {
+  position: absolute;
+  top: 7px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  opacity: 0;
+  cursor: grab;
+  touch-action: none;
 }
 
 .handle:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: -1px;
+  outline-offset: 1px;
+  opacity: 1;
 }
 
-/* What follows the pointer while dragging. */
+.columnHeader .handle {
+  top: 3px;
+  right: auto;
+  left: -6px;
+}
+
 .overlayCard {
-  width: 16rem;
+  width: 248px;
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+  box-shadow: var(--shadow-overlay);
   cursor: grabbing;
-  box-shadow: var(--shadow);
-  transform: rotate(1.5deg);
 }
 
 .overlayColumn {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  width: 17rem;
-  padding: 0.875rem;
-  font-weight: 600;
+  gap: var(--space-2);
+  width: 264px;
+  height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
   background: var(--surface);
-  border: 1px solid var(--accent);
-  border-radius: calc(var(--radius) * 2);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-overlay);
+  font-weight: 600;
   cursor: grabbing;
 }
 
-.addColumn {
-  flex: 0 0 17rem;
-  padding: 0.875rem;
+/* ── loading and error ───────────────────────────────── */
+
+.skeletonColumn {
+  display: flex;
+  flex: 0 0 264px;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-2);
+  border-radius: var(--radius);
   background: var(--surface);
-  border: 1px dashed var(--border);
-  border-radius: calc(var(--radius) * 2);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 440px;
+  padding: var(--space-6) var(--space-4);
+}
+
+.stateTitle {
+  font-size: var(--text-lg);
+}
+
+@media (max-width: 720px) {
+  .crumbLink,
+  .crumbSeparator,
+  .meta,
+  .members [role='img'] {
+    display: none;
+  }
+
+  .topbar {
+    gap: var(--space-2);
+    padding: 0 var(--space-3);
+  }
+
+  .canvas {
+    padding: var(--space-3);
+  }
 }

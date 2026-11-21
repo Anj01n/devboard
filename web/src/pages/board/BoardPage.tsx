@@ -7,6 +7,27 @@ import controls from '../../styles/controls.module.css';
 import styles from './Board.module.css';
 import { BoardView } from './BoardView';
 
+/** Same geometry as the real board, so nothing jumps when the data arrives. */
+function BoardSkeleton() {
+  return (
+    <div className={styles.page} aria-busy="true" aria-label="Loading board">
+      <div className={styles.topbar}>
+        <span className={controls.skeleton} style={{ width: 160, height: 12 }} />
+      </div>
+      <div className={styles.canvas}>
+        {[[40, 56, 40], [56, 40], [40]].map((cards, column) => (
+          <div key={column} className={styles.skeletonColumn}>
+            <span className={controls.skeleton} style={{ width: 80, height: 12, margin: 8 }} />
+            {cards.map((height, index) => (
+              <span key={index} className={controls.skeleton} style={{ height }} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function BoardPage() {
   const { boardId = '' } = useParams();
 
@@ -16,17 +37,19 @@ export function BoardPage() {
     enabled: boardId !== '',
   });
 
-  if (query.isPending) return <p className={`${controls.muted} ${styles.state}`}>Loading board…</p>;
+  if (query.isPending) return <BoardSkeleton />;
 
   if (query.isError) {
-    // 404 covers both "deleted" and "not yours" — the server answers them
-    // identically on purpose, so the UI cannot distinguish them either.
+    // The server answers "deleted" and "not yours" identically, on purpose.
     const notFound = query.error instanceof ApiError && query.error.status === 404;
     return (
       <div className={styles.state} role="alert">
-        <p className={controls.error}>
+        <h1 className={styles.stateTitle}>
+          {notFound ? 'Board not available' : 'Something went wrong'}
+        </h1>
+        <p className={controls.muted}>
           {notFound
-            ? 'This board does not exist, or you no longer have access to it.'
+            ? 'It may have been deleted, or you no longer have access to it.'
             : query.error.message}
         </p>
         <Link className={controls.button} to="/">

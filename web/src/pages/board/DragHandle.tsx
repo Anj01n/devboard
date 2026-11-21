@@ -1,4 +1,5 @@
 import type { useSortable } from '@dnd-kit/sortable';
+import { Icon } from '../../components/Icon';
 import styles from './Board.module.css';
 
 type Sortable = ReturnType<typeof useSortable>;
@@ -8,20 +9,14 @@ interface Props {
   label: string;
   attributes: Sortable['attributes'];
   /**
-   * Marks this button as the drag ACTIVATOR. The keyboard sensor refuses to
-   * start unless the keydown came from the activator, which is what lets the
-   * pointer listeners live on the whole card without Space and Enter being
-   * stolen from the card's own button.
+   * The keyboard sensor only starts from the activator, which is what lets
+   * pointer listeners cover the whole card without stealing Space and Enter
+   * from the card's own button.
    */
   setActivatorNodeRef: Sortable['setActivatorNodeRef'];
-  /**
-   * Only for targets whose pointer listeners belong on the handle alone —
-   * columns, whose header holds a rename field that must stay selectable.
-   */
-  listeners?: Sortable['listeners'];
 }
 
-export function DragHandle({ label, attributes, setActivatorNodeRef, listeners }: Props) {
+export function DragHandle({ label, attributes, setActivatorNodeRef }: Props) {
   return (
     <button
       type="button"
@@ -29,9 +24,8 @@ export function DragHandle({ label, attributes, setActivatorNodeRef, listeners }
       className={styles.handle}
       aria-label={`Reorder ${label}`}
       {...attributes}
-      {...listeners}
     >
-      <span aria-hidden="true">⠿</span>
+      <Icon name="grip" size={14} />
     </button>
   );
 }

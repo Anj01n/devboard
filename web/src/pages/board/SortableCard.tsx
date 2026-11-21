@@ -12,8 +12,7 @@ interface Props {
 }
 
 export function SortableCard({ card, columnId, onOpen }: Props) {
-  // `columnId` travels with the draggable so the drag handlers can tell which
-  // column a card is currently over without searching the board for it.
+  // columnId rides along so the drag handlers know the card's column without a lookup.
   const {
     attributes,
     listeners,
@@ -28,22 +27,11 @@ export function SortableCard({ card, columnId, onOpen }: Props) {
     <li
       ref={setNodeRef}
       className={styles.card}
-      // Translate, not Transform: Transform would also apply scale, and a card
-      // that grows as it passes another looks broken.
+      // Translate, not Transform: scaling a card as it passes another looks broken.
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      // While held, the original stays in place as a faint outline and the
-      // DragOverlay renders the copy that follows the pointer.
       data-dragging={isDragging || undefined}
-      /**
-       * The listeners sit on the WHOLE card, so it can be picked up anywhere —
-       * grabbing only a small grip is undiscoverable, and the first thing
-       * anyone tries is the card itself.
-       *
-       * Safe to combine with the card's button because of two things: the
-       * pointer sensor needs 5px of movement, so a click stays a click; and
-       * the keyboard sensor only starts from the activator node (the grip),
-       * so Enter and Space on the card still open it.
-       */
+      // On the whole card, because grabbing the card itself is what everyone tries
+      // first. The 5px activation distance keeps a click a click.
       {...listeners}
     >
       <CardItem

@@ -1,11 +1,16 @@
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
+import { membersApi } from '../../api/members';
+import { queryKeys } from '../../api/query-keys';
 import type { BoardDetail } from '../../api/types';
+import { AvatarStack } from '../../components/Avatar';
+import { Icon } from '../../components/Icon';
 import { InlineCreate } from '../../components/InlineCreate';
 import { InlineEdit } from '../../components/InlineEdit';
+import { Menu, MenuItem } from '../../components/Menu';
 import controls from '../../styles/controls.module.css';
 import styles from './Board.module.css';
 import { CardDialog } from './CardDialog';
@@ -15,9 +20,36 @@ import { findCard } from './board-cache';
 import { SortableColumn } from './SortableColumn';
 import { useBoardActions } from './useBoardActions';
 import { useBoardDnd } from './useBoardDnd';
-import { useBoardRealtime } from './useBoardRealtime';
+import { useBoardRealtime, type RealtimeStatus } from './useBoardRealtime';
 
-/** A loaded board. Split from BoardPage so the hooks below run unconditionally. */
+const realtimeLabel: Record<RealtimeStatus, string> = {
+  live: 'Live',
+  connecting: 'Connecting…',
+  offline: 'Offline',
+};
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+function MembersButton({ boardId, onOpen }: { boardId: string; onOpen: () => void }) {
+  const members = useQuery({
+    queryKey: queryKeys.boards.members(boardId),
+    queryFn: ({ signal }) => membersApi.list(boardId, signal),
+  });
+  const names = members.data?.map((member) => member.name) ?? [];
+
+  return (
+    <span className={styles.members}>
+      {names.length > 0 && (
+        <AvatarStack names={names.slice(0, 4)} label={plural(names.length, 'member')} />
+      )}
+      <button type="button" className={controls.button} onClick={onOpen}>
+        Members
+      </button>
+    </span>
+  );
+}
+
+/** Split from BoardPage so the hooks below run unconditionally. */
 export function BoardView({ board }: { board: BoardDetail }) {
   const navigate = useNavigate();
   const actions = useBoardActions(board.id);
@@ -32,10 +64,11 @@ export function BoardView({ board }: { board: BoardDetail }) {
     onSuccess: () => void navigate('/', { replace: true }),
   });
 
-  // The cache, plus the pending move while a card is being dragged.
   const view = dnd.view;
   const isOwner = view.role === 'OWNER';
   const open = openCardId ? findCard(view, openCardId) : null;
+  const cardCount = view.columns.reduce((sum, column) => sum + column.cards.length, 0);
+  const error = dnd.error ?? (rename.error ?? remove.error)?.message;
 
   const confirmDelete = () => {
     if (window.confirm(`Delete the board "${view.title}" with all its columns and cards?`)) {
@@ -45,42 +78,45 @@ export function BoardView({ board }: { board: BoardDetail }) {
 
   return (
     <div className={styles.page}>
-      <header className={styles.boardHeader}>
-        <h1 className={styles.boardTitle}>
-          <InlineEdit
-            value={view.title}
-            label="board"
-            // Members may work inside a board but not administer it. The server
-            // enforces this; hiding the control is about not offering an action
-            // that would only fail.
-            editable={isOwner}
-            onSave={(title) => rename.mutate(title)}
-          />
-        </h1>
-        <span className={styles.realtime} role="status" data-status={realtime}>
-          <span className={styles.realtimeDot} aria-hidden="true" />
-          {realtime === 'live' ? 'Live' : realtime === 'connecting' ? 'Connecting…' : 'Offline'}
+      <header className={styles.topbar}>
+        <nav className={styles.crumbs} aria-label="Breadcrumb">
+          <Link to="/" className={styles.crumbLink}>
+            Boards
+          </Link>
+          <Icon name="chevronRight" size={12} className={styles.crumbSeparator} />
+          <h1 className={styles.boardTitle}>
+            <InlineEdit
+              value={view.title}
+              label="board"
+              // The server enforces owner-only too; hiding it avoids offering an action that fails.
+              editable={isOwner}
+              onSave={(title) => rename.mutate(title)}
+            />
+          </h1>
+        </nav>
+        <span className={styles.meta}>
+          {plural(view.columns.length, 'column')} · {plural(cardCount, 'card')}
         </span>
 
-        <button type="button" className={controls.button} onClick={() => setMembersOpen(true)}>
-          Members
-        </button>
+        <span className={styles.spacer} />
 
+        <span className={styles.realtime} role="status" data-status={realtime}>
+          <span className={styles.realtimeDot} aria-hidden="true" />
+          {realtimeLabel[realtime]}
+        </span>
+        <MembersButton boardId={view.id} onOpen={() => setMembersOpen(true)} />
         {isOwner && (
-          <button
-            type="button"
-            className={controls.danger}
-            disabled={remove.isPending}
-            onClick={confirmDelete}
-          >
-            Delete board
-          </button>
+          <Menu label="Board actions">
+            <MenuItem tone="danger" onSelect={confirmDelete}>
+              Delete board
+            </MenuItem>
+          </Menu>
         )}
       </header>
 
-      {(rename.isError || remove.isError || dnd.error) && (
-        <p className={`${controls.error} ${styles.headerError}`} role="alert">
-          {dnd.error ?? (rename.error ?? remove.error)?.message}
+      {error && (
+        <p className={`${controls.alert} ${styles.banner}`} role="alert">
+          {error}
         </p>
       )}
 
@@ -94,7 +130,7 @@ export function BoardView({ board }: { board: BoardDetail }) {
           items={view.columns.map((column) => column.id)}
           strategy={horizontalListSortingStrategy}
         >
-          <div className={styles.columns}>
+          <div className={styles.canvas}>
             {view.columns.map((column) => (
               <SortableColumn
                 key={column.id}
@@ -106,7 +142,8 @@ export function BoardView({ board }: { board: BoardDetail }) {
 
             <InlineCreate
               className={styles.addColumn}
-              triggerLabel="+ Add a column"
+              variant="outlined"
+              triggerLabel="Add column"
               placeholder="Column title"
               submitLabel="Add column"
               maxLength={80}
@@ -115,14 +152,10 @@ export function BoardView({ board }: { board: BoardDetail }) {
           </div>
         </SortableContext>
 
-        {/*
-          The overlay is rendered outside the scrolling board, so a dragged
-          card follows the pointer over the whole page instead of being clipped
-          by its column's overflow.
-        */}
+        {/* Outside the scrolling canvas, so the lifted card is never clipped by it. */}
         <DragOverlay>
           {dnd.activeCard ? (
-            <div className={styles.overlayCard}>
+            <div className={`${styles.card} ${styles.overlayCard}`}>
               <CardItem card={dnd.activeCard} />
             </div>
           ) : dnd.activeColumn ? (
@@ -136,8 +169,7 @@ export function BoardView({ board }: { board: BoardDetail }) {
 
       {open && (
         <CardDialog
-          // Remounts when a different card is opened, so the form fields start
-          // from that card's values instead of the previous one's.
+          // Remounts per card, so the form starts from that card's values.
           key={open.card.id}
           card={open.card}
           columnTitle={open.column.title}

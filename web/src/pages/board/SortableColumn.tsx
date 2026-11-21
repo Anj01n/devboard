@@ -34,8 +34,7 @@ export function SortableColumn({ column, actions, onOpenCard }: Props) {
         column={column}
         actions={actions}
         onOpenCard={onOpenCard}
-        // Dragging a column starts from its header — the whole column cannot
-        // be the target, because it contains the cards, which drag themselves.
+        // Only the header: the body holds cards, which drag themselves.
         headerProps={listeners}
         handle={
           <DragHandle
