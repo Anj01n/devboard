@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireAuth } from '../../middleware/require-auth';
 import { validateBody, validateParams } from '../../middleware/validate';
+import { boardAnalyticsRoutes } from '../analytics/analytics.routes';
 import { boardColumnRoutes } from '../columns/column.routes';
 import { boardMemberRoutes } from '../members/member.routes';
 import { requireBoardMember, requireBoardOwner } from './board.access';
@@ -35,5 +36,6 @@ singleBoardRoutes.delete('/', requireBoardOwner, boardController.remove);
 
 singleBoardRoutes.use('/columns', boardColumnRoutes);
 singleBoardRoutes.use('/members', boardMemberRoutes);
+singleBoardRoutes.use('/analytics', boardAnalyticsRoutes);
 
 boardRoutes.use('/:boardId', singleBoardRoutes);
