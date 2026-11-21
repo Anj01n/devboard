@@ -4,7 +4,7 @@ import { assertSafeTestDatabase } from '../setup/test-env';
 /** One TRUNCATE ... CASCADE: no per-row cost and no foreign-key ordering to get right. */
 export async function resetDatabase(): Promise<void> {
   assertSafeTestDatabase();
-  await prisma.$executeRaw`TRUNCATE TABLE "cards", "columns", "memberships", "refresh_tokens", "boards", "users" CASCADE`;
+  await prisma.$executeRaw`TRUNCATE TABLE "activity_events", "cards", "columns", "memberships", "refresh_tokens", "boards", "users" CASCADE`;
 }
 
 /** Read from the database, not the API, so ordering tests check the source of truth. */
