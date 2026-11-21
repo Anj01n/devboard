@@ -10,13 +10,15 @@ import {
   type JoinResult,
   type ServerToClientEvents,
   type SocketData,
+  userRoom,
 } from './events';
 
 /*
  * Authorization mirrors the REST API in two layers: the handshake verifies the
  * access token (same function as requireAuth), and joining a room checks
- * membership (same lookup as requireBoardMember). Every emit targets a board
- * room, so "cannot join the room" is the whole of "cannot listen to the board".
+ * membership (same lookup as requireBoardMember). Board data only ever goes to
+ * a board room, so "cannot join the room" is the whole of "cannot listen to the
+ * board". A user's own room carries access notices, never board contents.
  */
 
 type IoServer = Server<ClientToServerEvents, ServerToClientEvents, never, SocketData>;
@@ -43,19 +45,28 @@ function disconnectWhenTokenExpires(socket: BoardSocket, expiresAt: Date) {
   socket.on('disconnect', () => clearTimeout(timer));
 }
 
+const isMember = async (boardId: string, userId: string) =>
+  (await prisma.membership.count({ where: { boardId, userId } })) > 0;
+
+// Same wording as the REST 404: a foreign board looks like a missing one.
+const notFound: JoinResult = { ok: false, error: 'Board not found' };
+
 async function joinBoard(socket: BoardSocket, boardId: unknown): Promise<JoinResult> {
   const parsed = boardIdSchema.safeParse(boardId);
   if (!parsed.success) return { ok: false, error: 'Invalid board id' };
-  const id = parsed.data;
 
-  const membership = await prisma.membership.findUnique({
-    where: { boardId_userId: { boardId: id, userId: socket.data.userId } },
-    select: { role: true },
-  });
-  // Same wording as the REST 404: a foreign board looks like a missing one.
-  if (!membership) return { ok: false, error: 'Board not found' };
+  const id = parsed.data;
+  const { userId } = socket.data;
+  if (!(await isMember(id, userId))) return notFound;
 
   await socket.join(boardRoom(id));
+
+  // A removal that lands between the check and the join evicts nobody, because
+  // the socket is not in the room yet. Checking again closes that window.
+  if (!(await isMember(id, userId))) {
+    await socket.leave(boardRoom(id));
+    return notFound;
+  }
   return { ok: true, boardId: id };
 }
 
@@ -86,6 +97,7 @@ export function createRealtimeServer(httpServer: HttpServer): IoServer {
 
   server.on('connection', (socket) => {
     if (socket.data.expiresAt) disconnectWhenTokenExpires(socket, socket.data.expiresAt);
+    void socket.join(userRoom(socket.data.userId));
 
     socket.on('board:join', (boardId, ack) => {
       joinBoard(socket, boardId).then(ack, () => ack({ ok: false, error: 'Join failed' }));
@@ -98,6 +110,17 @@ export function createRealtimeServer(httpServer: HttpServer): IoServer {
 
   io = server;
   return server;
+}
+
+/**
+ * Takes every socket of the user out of the board room at once. Addressing them
+ * through the user's room needs no lookup and works across instances with a
+ * shared adapter.
+ */
+export function revokeBoardAccess(boardId: string, userId: string): void {
+  if (!io) return;
+  io.in(userRoom(userId)).socketsLeave(boardRoom(boardId));
+  io.to(userRoom(userId)).emit('board:access-revoked', { boardId });
 }
 
 export async function closeRealtimeServer(): Promise<void> {

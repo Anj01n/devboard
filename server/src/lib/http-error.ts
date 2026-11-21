@@ -35,4 +35,8 @@ export class HttpError extends Error {
   static conflict(message = 'Conflict'): HttpError {
     return new HttpError(409, message, 'conflict');
   }
+
+  static tooManyRequests(message = 'Too many requests'): HttpError {
+    return new HttpError(429, message, 'rate_limited');
+  }
 }

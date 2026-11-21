@@ -54,6 +54,7 @@ export async function registerUser(label = 'user'): Promise<TestUser> {
 
 export interface DirectUser {
   id: string;
+  email: string;
   token: string;
 }
 
@@ -67,7 +68,15 @@ export async function createUserDirect(label = 'user'): Promise<DirectUser> {
   const user = await prisma.user.create({
     data: { email: uniqueEmail(label), name: label, passwordHash: 'not-a-real-hash' },
   });
-  return { id: user.id, token: signAccessToken(user.id) };
+  return { id: user.id, email: user.email, token: signAccessToken(user.id) };
+}
+
+export function inviteMember(token: string, boardId: string, email: string) {
+  return api().post(`/api/boards/${boardId}/members`).set(bearer(token)).send({ email });
+}
+
+export function removeMember(token: string, boardId: string, userId: string) {
+  return api().delete(`/api/boards/${boardId}/members/${userId}`).set(bearer(token));
 }
 
 export async function createBoard(token: string, title = 'Board'): Promise<string> {

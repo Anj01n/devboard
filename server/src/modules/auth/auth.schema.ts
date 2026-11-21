@@ -7,7 +7,7 @@ import { z } from 'zod';
  */
 const password = z.string().min(8, 'at least 8 characters').max(72, 'at most 72 characters');
 
-const email = z
+export const email = z
   .email('must be a valid email')
   .max(254)
   // Emails are case-insensitive in practice; normalising on the way in stops

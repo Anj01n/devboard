@@ -14,6 +14,8 @@ import {
   createCard,
   createColumn,
   createUserDirect,
+  inviteMember,
+  removeMember,
   type DirectUser,
 } from './helpers/api';
 import { resetDatabase } from './helpers/db';
@@ -265,5 +267,93 @@ describe('broadcasts', () => {
     await createCard(alice.token, columnId, 'No header');
 
     await expect(event).resolves.toMatchObject({ card: { title: 'No header' } });
+  });
+});
+
+describe('membership changes', () => {
+  let owner: DirectUser;
+  let member: DirectUser;
+  let boardId: string;
+  let columnId: string;
+
+  beforeEach(async () => {
+    await resetDatabase();
+    [owner, member] = await Promise.all([createUserDirect('owner'), createUserDirect('member')]);
+    boardId = await createBoard(owner.token, 'Team board');
+    columnId = await createColumn(owner.token, boardId, 'To Do');
+    await inviteMember(owner.token, boardId, member.email).expect(201);
+  });
+
+  it('tells the other members who joined', async () => {
+    const newcomer = await createUserDirect('newcomer');
+    const watcher = await connect({ token: member.token });
+    await joinBoard(watcher, boardId);
+
+    const event = nextEvent(watcher, 'member:added');
+    await inviteMember(owner.token, boardId, newcomer.email).expect(201);
+
+    await expect(event).resolves.toMatchObject({ boardId, member: { userId: newcomer.id } });
+  });
+
+  it('evicts a removed member at once and tells them why', async () => {
+    const removed = await connect({ token: member.token });
+    await joinBoard(removed, boardId);
+
+    const notice = nextEvent(removed, 'board:access-revoked');
+    await removeMember(owner.token, boardId, member.id).expect(204);
+    await expect(notice).resolves.toEqual({ boardId });
+
+    const silence = expectSilence(removed, 'card:created');
+    await createCard(owner.token, columnId, 'After removal');
+    await expect(silence).resolves.toBeUndefined();
+  });
+
+  it('evicts every tab of the removed member', async () => {
+    const tabs = await Promise.all([
+      connect({ token: member.token }),
+      connect({ token: member.token }),
+    ]);
+    await Promise.all(tabs.map((tab) => joinBoard(tab, boardId)));
+
+    const notices = tabs.map((tab) => nextEvent(tab, 'board:access-revoked'));
+    await removeMember(owner.token, boardId, member.id).expect(204);
+    await expect(Promise.all(notices)).resolves.toHaveLength(2);
+  });
+
+  it('tells the remaining members, but not the removed one', async () => {
+    const stays = await connect({ token: owner.token });
+    const removed = await connect({ token: member.token });
+    await Promise.all([joinBoard(stays, boardId), joinBoard(removed, boardId)]);
+
+    const told = nextEvent(stays, 'member:removed');
+    const notTold = expectSilence(removed, 'member:removed');
+    await removeMember(owner.token, boardId, member.id).expect(204);
+
+    await expect(told).resolves.toEqual({ boardId, userId: member.id });
+    await expect(notTold).resolves.toBeUndefined();
+  });
+
+  it('refuses to let a removed member back into the room', async () => {
+    const socket = await connect({ token: member.token });
+    await removeMember(owner.token, boardId, member.id).expect(204);
+
+    await expect(joinBoard(socket, boardId)).resolves.toEqual({
+      ok: false,
+      error: 'Board not found',
+    });
+  });
+
+  it('leaves the other boards of that member alone', async () => {
+    const otherBoard = await createBoard(owner.token, 'Other board');
+    const otherColumn = await createColumn(owner.token, otherBoard, 'To Do');
+    await inviteMember(owner.token, otherBoard, member.email).expect(201);
+
+    const socket = await connect({ token: member.token });
+    await Promise.all([joinBoard(socket, boardId), joinBoard(socket, otherBoard)]);
+    await removeMember(owner.token, boardId, member.id).expect(204);
+
+    const event = nextEvent(socket, 'card:created');
+    await createCard(owner.token, otherColumn, 'Still visible');
+    await expect(event).resolves.toMatchObject({ boardId: otherBoard });
   });
 });

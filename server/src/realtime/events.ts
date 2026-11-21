@@ -23,9 +23,22 @@ export interface ColumnWithCardsDto extends ColumnDto {
   cards: CardDto[];
 }
 
+export interface MemberDto {
+  userId: string;
+  name: string;
+  email: string;
+  role: 'OWNER' | 'MEMBER';
+  joinedAt: Date;
+}
+
 export interface ServerToClientEvents {
   'board:updated': (payload: { boardId: string; title: string }) => void;
   'board:deleted': (payload: { boardId: string }) => void;
+  /** Sent to the removed user's own room, after their sockets left the board room. */
+  'board:access-revoked': (payload: { boardId: string }) => void;
+
+  'member:added': (payload: { boardId: string; member: MemberDto }) => void;
+  'member:removed': (payload: { boardId: string; userId: string }) => void;
 
   'column:created': (payload: { boardId: string; column: ColumnDto }) => void;
   'column:updated': (payload: { boardId: string; columnId: string; title: string }) => void;
@@ -52,3 +65,6 @@ export interface SocketData {
 }
 
 export const boardRoom = (boardId: string) => `board:${boardId}`;
+
+/** Every socket of one user, across tabs and devices. */
+export const userRoom = (userId: string) => `user:${userId}`;

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth } from '../../middleware/require-auth';
 import { validateBody, validateParams } from '../../middleware/validate';
 import { boardColumnRoutes } from '../columns/column.routes';
+import { boardMemberRoutes } from '../members/member.routes';
 import { requireBoardMember, requireBoardOwner } from './board.access';
 import * as boardController from './board.controller';
 import { boardIdParamSchema, createBoardSchema, updateBoardSchema } from './board.schema';
@@ -55,5 +56,6 @@ singleBoardRoutes.delete('/', requireBoardOwner, boardController.remove);
 // inherits requireBoardMember. Members may add columns; only owners administer
 // the board itself.
 singleBoardRoutes.use('/columns', boardColumnRoutes);
+singleBoardRoutes.use('/members', boardMemberRoutes);
 
 boardRoutes.use('/:boardId', singleBoardRoutes);

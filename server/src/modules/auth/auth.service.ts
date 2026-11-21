@@ -1,6 +1,5 @@
 import bcrypt from 'bcrypt';
-import { prisma } from '../../lib/prisma';
-import { Prisma } from '../../generated/prisma/client';
+import { isUniqueViolation, prisma } from '../../lib/prisma';
 import { HttpError } from '../../lib/http-error';
 import {
   hashRefreshToken,
@@ -73,10 +72,7 @@ export async function register(input: RegisterInput): Promise<AuthResult> {
     });
     return await issueTokens(user);
   } catch (error) {
-    // We do NOT check "does this email exist?" first. Two simultaneous requests
-    // would both pass such a check and only then collide. The UNIQUE index is
-    // the single source of truth; P2002 is Prisma's code for violating it.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (isUniqueViolation(error)) {
       throw HttpError.conflict('This email is already registered');
     }
     throw error;
