@@ -5,7 +5,7 @@ import { ApiError } from '../../api/errors';
 import { queryKeys } from '../../api/query-keys';
 import controls from '../../styles/controls.module.css';
 import styles from './Board.module.css';
-import { BoardView } from './BoardView';
+import { BoardShell } from './BoardShell';
 
 /** Same geometry as the real board, so nothing jumps when the data arrives. */
 function BoardSkeleton() {
@@ -59,5 +59,5 @@ export function BoardPage() {
     );
   }
 
-  return <BoardView board={query.data} />;
+  return <BoardShell board={query.data} />;
 }

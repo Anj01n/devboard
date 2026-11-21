@@ -35,8 +35,11 @@ export function useBoardRealtime(boardId: string): RealtimeStatus {
 
     const membersKey = queryKeys.boards.members(boardId);
 
-    const update = (change: (board: BoardDetail) => BoardDetail) =>
+    // Analytics is derived on the server, so it is refetched rather than patched.
+    const update = (change: (board: BoardDetail) => BoardDetail) => {
       queryClient.setQueryData<BoardDetail>(key, (board) => (board ? change(board) : board));
+      void queryClient.invalidateQueries({ queryKey: queryKeys.boards.analytics(boardId) });
+    };
     const updateMembers = (change: (members: Member[]) => Member[]) =>
       queryClient.setQueryData<Member[]>(membersKey, (members) =>
         members ? change(members) : members,

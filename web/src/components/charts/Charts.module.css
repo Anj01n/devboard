@@ -1,0 +1,113 @@
+/* ── bar list ────────────────────────────────────────── */
+
+.barList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: minmax(96px, 160px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.barLabel {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barNote {
+  color: var(--text-subtle);
+}
+
+.barTrack {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* Rounded at the data end, square at the baseline; 12px keeps it under the 24px cap. */
+.bar {
+  flex-shrink: 0;
+  min-width: 2px;
+  max-width: calc(100% - 40px);
+  height: 12px;
+  border-radius: 0 4px 4px 0;
+  background: var(--chart-neutral);
+  transition: width var(--duration) var(--ease);
+}
+
+.bar[data-highlight] {
+  background: var(--chart-accent);
+}
+
+.barValue {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── daily columns ───────────────────────────────────── */
+
+.daily {
+  position: relative;
+  width: 100%;
+}
+
+.dailySvg {
+  display: block;
+  overflow: visible;
+}
+
+.axis,
+.grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.column {
+  fill: var(--chart-neutral);
+  transition: opacity var(--duration) var(--ease);
+}
+
+.column[data-tone='accent'] {
+  fill: var(--chart-accent);
+}
+
+.column[data-dim] {
+  opacity: 0.4;
+}
+
+.tick {
+  fill: var(--text-subtle);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltip {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-overlay);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  translate: -50% -100%;
+  pointer-events: none;
+}
+
+.tooltipDay {
+  color: var(--text-subtle);
+}

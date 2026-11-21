@@ -24,6 +24,11 @@
   --danger: #f0686c;
   --danger-soft: rgb(240 104 108 / 0.12);
 
+  /* Chart marks, validated against --surface: inside the lightness band, ≥3:1.
+     The UI accent is too light to use as a fill, so charts get their own step. */
+  --chart-neutral: #68748f;
+  --chart-accent: #6590ec;
+
   --radius: 6px;
   /* The only shadow: for things that float above the page (dialogs, menus,
      a card being dragged). Everything else is separated by borders. */
