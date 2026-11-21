@@ -12,6 +12,14 @@ export interface Session {
 
 export type Role = 'OWNER' | 'MEMBER';
 
+export interface Member {
+  userId: string;
+  name: string;
+  email: string;
+  role: Role;
+  joinedAt: string;
+}
+
 export interface BoardSummary {
   id: string;
   title: string;

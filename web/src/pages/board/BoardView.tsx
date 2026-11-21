@@ -10,6 +10,7 @@ import controls from '../../styles/controls.module.css';
 import styles from './Board.module.css';
 import { CardDialog } from './CardDialog';
 import { CardItem } from './CardItem';
+import { MembersDialog } from './MembersDialog';
 import { findCard } from './board-cache';
 import { SortableColumn } from './SortableColumn';
 import { useBoardActions } from './useBoardActions';
@@ -23,6 +24,7 @@ export function BoardView({ board }: { board: BoardDetail }) {
   const dnd = useBoardDnd(board);
   const realtime = useBoardRealtime(board.id);
   const [openCardId, setOpenCardId] = useState<string | null>(null);
+  const [membersOpen, setMembersOpen] = useState(false);
 
   const rename = useMutation({ mutationFn: actions.renameBoard });
   const remove = useMutation({
@@ -30,7 +32,7 @@ export function BoardView({ board }: { board: BoardDetail }) {
     onSuccess: () => void navigate('/', { replace: true }),
   });
 
-  // While a drag is in progress this is the local draft, not the cache.
+  // The cache, plus the pending move while a card is being dragged.
   const view = dnd.view;
   const isOwner = view.role === 'OWNER';
   const open = openCardId ? findCard(view, openCardId) : null;
@@ -59,6 +61,10 @@ export function BoardView({ board }: { board: BoardDetail }) {
           <span className={styles.realtimeDot} aria-hidden="true" />
           {realtime === 'live' ? 'Live' : realtime === 'connecting' ? 'Connecting…' : 'Offline'}
         </span>
+
+        <button type="button" className={controls.button} onClick={() => setMembersOpen(true)}>
+          Members
+        </button>
 
         {isOwner && (
           <button
@@ -138,6 +144,10 @@ export function BoardView({ board }: { board: BoardDetail }) {
           actions={actions}
           onClose={() => setOpenCardId(null)}
         />
+      )}
+
+      {membersOpen && (
+        <MembersDialog boardId={view.id} isOwner={isOwner} onClose={() => setMembersOpen(false)} />
       )}
     </div>
   );

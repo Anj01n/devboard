@@ -1,4 +1,4 @@
-import type { Card, Column } from './types';
+import type { Card, Column, Member } from './types';
 
 /*
  * Mirror of server/src/realtime/events.ts. Duplicated rather than imported so
@@ -9,6 +9,10 @@ import type { Card, Column } from './types';
 export interface ServerToClientEvents {
   'board:updated': (payload: { boardId: string; title: string }) => void;
   'board:deleted': (payload: { boardId: string }) => void;
+  'board:access-revoked': (payload: { boardId: string }) => void;
+
+  'member:added': (payload: { boardId: string; member: Member }) => void;
+  'member:removed': (payload: { boardId: string; userId: string }) => void;
 
   'column:created': (payload: { boardId: string; column: Omit<Column, 'cards'> }) => void;
   'column:updated': (payload: { boardId: string; columnId: string; title: string }) => void;

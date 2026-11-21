@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { queryKeys } from '../../api/query-keys';
 import type { ServerToClientEvents } from '../../api/realtime-events';
-import type { BoardDetail } from '../../api/types';
+import type { BoardDetail, Member } from '../../api/types';
 import { getSocket, type AppSocket } from '../../lib/socket';
 import * as cache from './board-cache';
 
@@ -33,8 +33,14 @@ export function useBoardRealtime(boardId: string): RealtimeStatus {
     const socket = getSocket();
     const key = queryKeys.boards.detail(boardId);
 
+    const membersKey = queryKeys.boards.members(boardId);
+
     const update = (change: (board: BoardDetail) => BoardDetail) =>
       queryClient.setQueryData<BoardDetail>(key, (board) => (board ? change(board) : board));
+    const updateMembers = (change: (members: Member[]) => Member[]) =>
+      queryClient.setQueryData<Member[]>(membersKey, (members) =>
+        members ? change(members) : members,
+      );
 
     /**
      * Socket.IO replays nothing, so every (re)join refetches the board. That
@@ -55,6 +61,21 @@ export function useBoardRealtime(boardId: string): RealtimeStatus {
         void queryClient.invalidateQueries({ queryKey: key });
         void queryClient.invalidateQueries({ queryKey: queryKeys.boards.all });
       }),
+      // Arrives through the user's own room, so it may name a different board.
+      subscribe(socket, 'board:access-revoked', (payload) => {
+        if (payload.boardId !== boardId) return;
+        void queryClient.invalidateQueries({ queryKey: key });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.boards.all });
+      }),
+
+      subscribe(socket, 'member:added', ({ member }) =>
+        updateMembers((members) =>
+          members.some((m) => m.userId === member.userId) ? members : [...members, member],
+        ),
+      ),
+      subscribe(socket, 'member:removed', ({ userId }) =>
+        updateMembers((members) => members.filter((m) => m.userId !== userId)),
+      ),
 
       subscribe(socket, 'column:created', ({ column }) =>
         update((board) => cache.addColumn(board, column)),
