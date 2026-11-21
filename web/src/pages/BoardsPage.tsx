@@ -1,91 +1,118 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { boardsApi } from '../api/boards';
-import { queryKeys } from '../api/query-keys';
+import { Link } from 'react-router';
+import { useBoards, useCreateBoard } from '../hooks/useBoards';
 import controls from '../styles/controls.module.css';
 import styles from './BoardsPage.module.css';
 
-export function BoardsPage() {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
+// Fixed locale: the UI is English, and a browser locale would mix languages on one screen.
+const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
+
+function CreateBoardForm() {
   const [title, setTitle] = useState('');
+  const create = useCreateBoard();
 
-  const boards = useQuery({
-    queryKey: queryKeys.boards.all,
-    queryFn: ({ signal }) => boardsApi.list(signal),
-  });
-
-  const create = useMutation({
-    mutationFn: boardsApi.create,
-    onSuccess: (board) => {
-      // The list is now stale; refetch it in the background for when the user
-      // comes back, and go straight into the new board — the next thing
-      // anyone does with an empty board is add columns to it.
-      void queryClient.invalidateQueries({ queryKey: queryKeys.boards.all });
-      void navigate(`/boards/${board.id}`);
-    },
-  });
-
-  function handleCreate(event: FormEvent<HTMLFormElement>) {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = title.trim();
     if (trimmed) create.mutate(trimmed);
-  }
+  };
 
   return (
-    <main className={styles.page}>
-      <div className={styles.heading}>
-        <h1>Your boards</h1>
-        <form className={styles.createForm} onSubmit={handleCreate}>
-          <input
-            className={controls.input}
-            aria-label="New board title"
-            placeholder="New board title"
-            maxLength={120}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          <button className={controls.primary} type="submit" disabled={create.isPending}>
-            {create.isPending ? 'Creating…' : 'Create board'}
-          </button>
-        </form>
-      </div>
+    <form className={styles.create} onSubmit={submit}>
+      <input
+        className={controls.input}
+        aria-label="New board title"
+        placeholder="New board title"
+        maxLength={120}
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+      />
+      <button className={controls.primary} type="submit" disabled={create.isPending}>
+        {create.isPending ? 'Creating…' : 'Create board'}
+      </button>
       {create.isError && (
         <p className={controls.error} role="alert">
           {create.error.message}
         </p>
       )}
+    </form>
+  );
+}
 
-      {boards.isPending && <p className={controls.muted}>Loading boards…</p>}
-
-      {boards.isError && (
-        <div role="alert" className={styles.state}>
-          <p className={controls.error}>{boards.error.message}</p>
-          <button className={controls.button} type="button" onClick={() => void boards.refetch()}>
-            Try again
-          </button>
+function SkeletonRows() {
+  return (
+    <div aria-busy="true" aria-label="Loading boards">
+      {[48, 36, 42].map((width) => (
+        <div key={width} className={styles.skeletonRow}>
+          <span className={controls.skeleton} style={{ width: `${width}%`, height: 12 }} />
         </div>
-      )}
+      ))}
+    </div>
+  );
+}
 
-      {boards.data?.length === 0 && (
-        <p className={`${controls.muted} ${styles.state}`}>
-          No boards yet. Create one above to get started.
-        </p>
-      )}
+export function BoardsPage() {
+  const boards = useBoards();
 
-      {boards.data && boards.data.length > 0 && (
-        <ul className={styles.grid}>
-          {boards.data.map((board) => (
-            <li key={board.id}>
-              <Link to={`/boards/${board.id}`} className={styles.tile}>
-                <span className={styles.tileTitle}>{board.title}</span>
-                <span className={styles.role}>{board.role === 'OWNER' ? 'Owner' : 'Member'}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </main>
+  return (
+    <div className={styles.page}>
+      <header className={styles.topbar}>
+        <h1 className={styles.title}>Boards</h1>
+        {boards.data && boards.data.length > 0 && (
+          <span className={styles.meta}>{boards.data.length}</span>
+        )}
+      </header>
+
+      <div className={styles.content}>
+        {boards.isPending && <SkeletonRows />}
+
+        {boards.isError && (
+          <div className={styles.state} role="alert">
+            <p className={controls.error}>{boards.error.message}</p>
+            <button className={controls.button} type="button" onClick={() => void boards.refetch()}>
+              Try again
+            </button>
+          </div>
+        )}
+
+        {boards.data?.length === 0 && (
+          <section className={styles.empty}>
+            <h2 className={styles.emptyTitle}>No boards yet</h2>
+            <p className={controls.muted}>
+              A board holds columns of cards that everyone on it sees change live.
+            </p>
+            <CreateBoardForm />
+          </section>
+        )}
+
+        {boards.data && boards.data.length > 0 && (
+          <>
+            <CreateBoardForm />
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th scope="col">Title</th>
+                  <th scope="col">Your role</th>
+                  <th scope="col">Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                {boards.data.map((board) => (
+                  <tr key={board.id}>
+                    <td>
+                      <Link to={`/boards/${board.id}`} className={styles.boardLink}>
+                        {board.title}
+                      </Link>
+                    </td>
+                    <td className={styles.muted}>{board.role === 'OWNER' ? 'Owner' : 'Member'}</td>
+                    <td className={styles.muted}>{dateFormat.format(new Date(board.createdAt))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

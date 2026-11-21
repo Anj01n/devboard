@@ -6,12 +6,7 @@ import { RegisterPage } from './pages/auth/RegisterPage';
 import { BoardPage } from './pages/board/BoardPage';
 import { BoardsPage } from './pages/BoardsPage';
 
-/**
- * Guards are layout routes: they render <Outlet /> for their children or
- * redirect. Every page is under exactly one of them, so "is this page
- * protected?" is answered by where it sits in this tree — the same structural
- * idea as the server's per-branch access guards.
- */
+// Guards are layout routes, so whether a page is protected is decided by where it sits in the tree.
 export const router = createBrowserRouter([
   {
     element: <PublicOnlyRoute />,
