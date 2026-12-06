@@ -21,7 +21,7 @@ export function createApp(): Express {
   app.use(captureSocketId);
 
   app.get('/health', (_req, res) => {
-    res.json({ status: 'ok', uptime: process.uptime() });
+    res.json({ status: 'ok', uptime: process.uptime(), commit: env.RENDER_GIT_COMMIT ?? null });
   });
 
   app.use('/api/auth', authRoutes);

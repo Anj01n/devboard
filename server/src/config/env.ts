@@ -20,6 +20,9 @@ const envSchema = z.object({
   JWT_REFRESH_TTL: z.string().default('7d'),
 
   CLIENT_ORIGIN: z.string().url().default('http://localhost:5173'),
+
+  // Set by Render on every deploy. CI polls /health for it to know the new build is live.
+  RENDER_GIT_COMMIT: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
