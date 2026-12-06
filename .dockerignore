@@ -1,0 +1,18 @@
+# Installed and built inside the image, for Linux; local copies would clash.
+**/node_modules
+**/dist
+server/src/generated
+*.tsbuildinfo
+
+# Secrets and local env files never go into an image.
+**/.env
+**/.env.*
+
+.git
+.github
+.vscode
+.claude
+.playwright-mcp
+docs
+postman
+*.md

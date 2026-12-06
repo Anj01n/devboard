@@ -1,5 +1,7 @@
 name: CI
 
+# Checks only. Railway deploys main by itself once these pass ("Wait for CI"),
+# which needs this workflow to run on pushes to main as well as on PRs.
 on:
   pull_request:
   push:
@@ -90,68 +92,65 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  deploy:
-    name: Deploy — API to Render, then web to Vercel
-    needs: [server, web]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  # The image Railway builds, built and started the way Railway runs it:
+  # migrations first, then the server, serving both the API and the app.
+  image:
+    name: Docker image — build and smoke test
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    environment:
-      name: production
-      url: ${{ vars.APP_URL }}
-    # Deploys queue up instead of overlapping.
-    concurrency:
-      group: deploy-production
-      cancel-in-progress: false
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: devboard
+          POSTGRES_PASSWORD: devboard
+          POSTGRES_DB: devboard
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U devboard -d devboard"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      APP_ENV: >-
+        -e DATABASE_URL=postgresql://devboard:devboard@localhost:5432/devboard
+        -e JWT_ACCESS_SECRET=ci-access-secret-only-signs-tokens-for-one-smoke-test
+        -e JWT_REFRESH_SECRET=ci-refresh-secret-only-signs-tokens-for-one-smoke-test
+        -e CLIENT_ORIGIN=http://localhost:4000
+        -e PORT=4000
 
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
 
-      # `ref` pins the deploy to the commit that passed the checks above,
-      # not to whatever is at the tip of main by the time Render builds.
-      - name: Trigger the Render deploy
-        env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        run: curl --fail-with-body --silent --show-error -X POST "${RENDER_DEPLOY_HOOK_URL}&ref=${GITHUB_SHA}"
+      - run: docker build --build-arg RAILWAY_GIT_COMMIT_SHA="$GITHUB_SHA" -t devboard:ci .
 
-      # The frontend goes out only once the API it talks to is this commit,
-      # migrations included. Render reports the commit it runs in /health.
-      - name: Wait for the API to serve this commit
-        env:
-          API_URL: ${{ vars.API_URL }}
+      - name: Run migrations (the pre-deploy command)
+        run: docker run --rm --network host $APP_ENV devboard:ci npm run db:deploy
+
+      - name: Start the server
+        run: docker run -d --name app --network host $APP_ENV devboard:ci
+
+      - name: Smoke test
         run: |
-          for attempt in $(seq 1 60); do
-            live=$(curl --silent --max-time 90 "${API_URL}/health" | jq -r '.commit // empty' || true)
-            if [ "$live" = "$GITHUB_SHA" ]; then
-              echo "API is live on ${GITHUB_SHA}"
-              exit 0
-            fi
-            echo "Attempt ${attempt}: API runs '${live:-unreachable}', waiting for ${GITHUB_SHA}"
-            sleep 15
-          done
-          echo "::error::The API did not come up on ${GITHUB_SHA}. Check the deploy log in Render."
-          exit 1
+          curl --silent --show-error --fail --retry 10 --retry-connrefused --retry-delay 1 \
+            http://localhost:4000/health | tee health.json
+          test "$(jq -r .commit health.json)" = "$GITHUB_SHA"
 
-      - name: Deploy the web app to Vercel
-        working-directory: web
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: |
-          npx --yes vercel@68 pull --yes --environment=production --token="$VERCEL_TOKEN"
-          npx --yes vercel@68 build --prod --token="$VERCEL_TOKEN"
-          npx --yes vercel@68 deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+          # The app shell, at the root and on a client-side route.
+          curl --silent --fail http://localhost:4000/ | grep -q '<div id="root">'
+          curl --silent --fail http://localhost:4000/boards/any | grep -q '<div id="root">'
 
-      # Through the Vercel proxy, with no cookie: a 401 proves the rewrite
-      # reaches the API. A 404 or 5xx means vercel.json points at the wrong host.
-      - name: Smoke-test the /api proxy
-        env:
-          APP_URL: ${{ vars.APP_URL }}
-        run: |
-          status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 90 -X POST "${APP_URL}/api/auth/refresh")
-          echo "POST ${APP_URL}/api/auth/refresh -> ${status}"
-          test "$status" = "401"
+          # A missing API route is a JSON 404, not the app shell.
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:4000/api/missing)" = "404"
+
+          # Auth end to end against the migrated database.
+          curl --silent --fail -X POST http://localhost:4000/api/auth/register \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"smoke@devboard.dev","password":"SmokeTest-123!","name":"Smoke"}' \
+            | jq -e .accessToken > /dev/null
+
+      - name: Server logs
+        if: always()
+        run: docker logs app || true

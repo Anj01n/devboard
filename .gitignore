@@ -23,9 +23,6 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Vercel CLI link and pulled env (CI uses VERCEL_ORG_ID / VERCEL_PROJECT_ID)
-.vercel/
-
 # Playwright MCP session artefacts (snapshots, console logs)
 .playwright-mcp/
 
