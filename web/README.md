@@ -9,13 +9,13 @@ npm test             # Vitest
 npm run build        # typecheck + production bundle
 ```
 
-`VITE_*` values are baked into the bundle at build time:
+`VITE_API_URL` is baked into the bundle at build time:
 
-| Variable          | Dev (`.env.development`)                 | Production (Vercel)                                    |
-| ----------------- | ---------------------------------------- | ------------------------------------------------------ |
-| `VITE_API_URL`    | `http://localhost:4000`                  | `/` — same origin, Vercel proxies `/api` to the API    |
-| `VITE_SOCKET_URL` | not needed, falls back to `VITE_API_URL` | the API's own URL: the proxy does not carry WebSockets |
+| Where      | Value                                          | Why                                                        |
+| ---------- | ---------------------------------------------- | ---------------------------------------------------------- |
+| Dev        | `http://localhost:4000` (`.env.development`)   | Vite and the API are separate processes on different ports |
+| Production | `/` (set in the [`Dockerfile`](../Dockerfile)) | the API serves this bundle, so everything is same-origin   |
 
-A build without them renders "DevBoard cannot start" with the reason, instead of calling
-the wrong host. To try a production build against the local API:
-`npm run build:local && npm run preview`.
+The socket connects to the same place: the API URL in dev, the page's own origin in
+production. A build without `VITE_API_URL` renders "DevBoard cannot start" with the reason,
+instead of calling the wrong host.

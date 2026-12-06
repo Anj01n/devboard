@@ -1,14 +1,15 @@
 # DevBoard
 
 [![CI](https://github.com/Anj01n/devboard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Anj01n/devboard/actions/workflows/ci.yml)
+[![Deployed on Railway](https://img.shields.io/badge/deployed%20on-Railway-0B0D0E?logo=railway)](https://YOUR-APP.up.railway.app)
 
 A real-time collaborative Kanban board: boards, columns and cards with drag and drop,
 live sync between everyone on a board, members and roles, and per-board analytics.
 
-**Live demo:** https://YOUR-APP.vercel.app
+**Live demo:** https://YOUR-APP.up.railway.app
 
-> Runs on free tiers. After 15 minutes without traffic the API sleeps, and the first
-> request takes about a minute while it wakes up. You stay signed in during the wait.
+> Hosted on a small plan that sleeps when idle: the first request after a quiet spell
+> can take a few seconds longer. You stay signed in.
 
 ![Board view](docs/screenshots/board.png)
 
@@ -36,23 +37,23 @@ live sync between everyone on a board, members and roles, and per-board analytic
 | **Backend**  | Node.js 22, Express 5, TypeScript (strict), Prisma 7, PostgreSQL 16, Socket.IO, Zod, JWT + bcrypt |
 | **Frontend** | React 19, TypeScript, Vite, TanStack Query, dnd-kit, React Router                                 |
 | **Testing**  | Jest + Supertest (API integration tests on a real database), Vitest (client)                      |
-| **Infra**    | Docker Compose, GitHub Actions, Render (API), Vercel (frontend), Neon (Postgres)                  |
+| **Infra**    | Docker, Docker Compose, GitHub Actions, Railway (app + PostgreSQL)                                |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  B[Browser] -- "app + /api/*, same origin" --> V[Vercel<br/>static files + /api rewrite]
-  V -- "/api/* proxied" --> R[Render<br/>Express + Socket.IO]
-  B -- "WebSocket, direct" --> R
-  R -- "pooled connection" --> N[(Neon<br/>PostgreSQL)]
+  B[Browser] -- "app, /api/*, WebSocket<br/>one origin" --> A[App service<br/>Express + Socket.IO + built frontend]
+  A -- "private network" --> P[(PostgreSQL)]
 ```
 
-- **HTTP goes through Vercel's proxy**, so the API is on the frontend's own origin and the
-  refresh cookie is first-party (`SameSite=Lax`). A cross-site cookie would need
-  `SameSite=None`, which Safari and tracking-protection modes block.
-- **The WebSocket goes straight to Render**, because the proxy does not carry upgrades.
-  It needs no cookie: the access token travels in the handshake.
+- **One service, one origin.** In production the API serves the built React app too, so
+  every request is same-origin: the refresh cookie is first-party (`SameSite=Lax`), the
+  socket connects to the page's own host, and CORS never comes into play. A frontend on a
+  separate domain would need either a proxy or a `SameSite=None` cookie, which Safari and
+  tracking protection block.
+- **One image** ([`Dockerfile`](Dockerfile)): the frontend and the API are built in
+  separate stages, and the runtime stage holds the compiled server plus the static bundle.
 - **The backend is organized by feature**: `auth`, `boards`, `columns`, `cards`,
   `members`, `analytics`, `activity`. Each has `routes → controller → service`:
   controllers handle HTTP, services hold the business logic and the Prisma queries.
@@ -129,6 +130,7 @@ cd web && npm test
 | `server/tests/realtime.test.ts`  | socket handshake auth, room membership checks, broadcasts, eviction on member removal                         |
 | `server/tests/members.test.ts`   | inviting, listing and removing members, invite rate limit                                                     |
 | `server/tests/analytics.test.ts` | activity log written with each change, aggregation results                                                    |
+| `server/tests/web-app.test.ts`   | the API origin serves the app shell on client-side routes, immutable assets, JSON 404 for unknown API routes  |
 | `web/src/api/client.test.ts`     | many parallel 401s cause exactly one refresh, cross-tab Web Lock, network errors keep the session             |
 
 The test helpers refuse to truncate anything if the test `DATABASE_URL` matches the dev one.
@@ -139,17 +141,20 @@ tries to reach another user's board.
 
 ## CI/CD
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml):
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and on
+every push to `main`, three jobs in parallel:
 
-- **Every pull request and push:** install, lint, format check, typecheck, tests and build,
-  for the server and the web app in parallel. Server tests run against a Postgres service
-  container.
-- **Push to `main`, after both jobs pass:** deploy the API to Render pinned to the tested
-  commit, wait until `/health` reports that commit (migrations run on start), deploy the
-  frontend to Vercel, and smoke-test the `/api` proxy.
+- **Server:** lint, format check, typecheck, tests against a Postgres service container,
+  build.
+- **Web:** lint, format check, typecheck, tests, build.
+- **Docker image:** builds the production image, runs the migrations the way the deploy
+  does, starts the server and smoke-tests it: `/health`, the app shell on a client-side
+  route, a JSON 404 for an unknown API route, and a registration against the database.
 
-The API goes out before the frontend that depends on it. Step-by-step setup and the
-production checks are in [docs/DEPLOY.md](docs/DEPLOY.md).
+CI only checks; it holds no deploy secrets. Railway deploys `main` itself once CI is green
+(**Wait for CI**): build the image, apply migrations in a pre-deploy step, switch traffic
+once `/health` answers. Step-by-step setup and the production checks are in
+[docs/DEPLOY_RAILWAY.md](docs/DEPLOY_RAILWAY.md).
 
 ## Inspecting data
 
