@@ -5,18 +5,17 @@ import type { SignedRefreshToken } from '../../lib/tokens';
 export const REFRESH_COOKIE = 'devboard_refresh';
 
 /**
- * httpOnly keeps the 7-day credential away from page JavaScript. In production
- * the frontend and API are different sites, which needs SameSite=None, and None
- * is only accepted with Secure (HTTPS) — so dev over http uses Lax. CORS must
- * allow the same origin, or the cookie is attached to a request that is refused.
+ * httpOnly keeps the 7-day credential away from page JavaScript. The cookie is
+ * always first-party: in production the frontend proxies /api to the backend,
+ * and in dev localhost:5173 and :4000 are one site. So it can be Lax, which also
+ * keeps another site from making the browser POST to /refresh with it (CSRF).
+ * A cross-site cookie would need SameSite=None, which Safari blocks outright.
  */
 function cookieOptions(): CookieOptions {
-  const crossSite = env.NODE_ENV === 'production';
-
   return {
     httpOnly: true,
-    secure: crossSite,
-    sameSite: crossSite ? 'none' : 'lax',
+    secure: env.NODE_ENV === 'production',
+    sameSite: 'lax',
     path: '/api/auth',
   };
 }

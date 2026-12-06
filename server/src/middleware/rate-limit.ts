@@ -16,4 +16,7 @@ export const inviteRateLimit = rateLimit({
   handler: (_req, _res, next) => {
     next(HttpError.tooManyRequests('Too many invites. Try again later.'));
   },
+  // Behind Vercel and Render every request carries X-Forwarded-For. That check
+  // guards IP-keyed limits; this one never reads the IP.
+  validate: { xForwardedForHeader: false },
 });

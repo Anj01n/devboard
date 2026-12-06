@@ -14,7 +14,10 @@ export default defineConfig({
     path: 'prisma/migrations',
   },
   datasource: {
-    url: process.env['DATABASE_URL'],
+    // The CLI (migrations) needs a direct connection: migrate takes an advisory
+    // lock, which a transaction-mode pooler such as Neon's does not keep. The
+    // app itself connects through DATABASE_URL, which may be the pooled one.
+    url: process.env['DIRECT_URL'] ?? process.env['DATABASE_URL'],
     // `migrate dev` replays every migration on a throwaway "shadow" database to
     // detect drift. Against a normal Postgres it creates one itself; the local
     // `prisma dev` server does not allow that, so it hands us a second URL.
