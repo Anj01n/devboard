@@ -1,8 +1,13 @@
 // camelCase in TypeScript, snake_case in SQL via @map/@@map.
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  // Pinned: left unset, both are inferred from tsconfig.json, and where it is
+  // absent (the Docker build runs `prisma generate` before copying it) the
+  // client comes out as ESM, which crashes the CommonJS build at startup.
+  moduleFormat        = "cjs"
+  importFileExtension = "js"
 }
 
 datasource db {
