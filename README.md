@@ -1,12 +1,12 @@
 # DevBoard
 
 [![CI](https://github.com/Anj01n/devboard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Anj01n/devboard/actions/workflows/ci.yml)
-[![Deployed on Railway](https://img.shields.io/badge/deployed%20on-Railway-0B0D0E?logo=railway)](https://YOUR-APP.up.railway.app)
+[![Deployed on Railway](https://img.shields.io/badge/deployed%20on-Railway-0B0D0E?logo=railway)](https://devboard-production-e765d823.up.railway.app)
 
 A real-time collaborative Kanban board: boards, columns and cards with drag and drop,
 live sync between everyone on a board, members and roles, and per-board analytics.
 
-**Live demo:** https://YOUR-APP.up.railway.app
+**Live demo:** https://devboard-production-e765d823.up.railway.app
 
 > Hosted on a small plan that sleeps when idle: the first request after a quiet spell
 > can take a few seconds longer. You stay signed in.
