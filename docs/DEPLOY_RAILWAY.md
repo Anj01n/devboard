@@ -40,10 +40,11 @@ flowchart LR
 ## Шаг 1. Проект и база
 
 1. Зайдите на https://railway.com → **Login** → через GitHub.
-2. **New Project** → **Empty Project**.
-   → Открывается пустой холст проекта.
-3. На холсте **+ Create** (или **Create** / правый клик) → **Database** → **PostgreSQL**.
-   → Появляется сервис **Postgres**, через ~30 секунд статус **Active**.
+2. **New Project** → **Database** → **PostgreSQL**.
+   → Создаётся проект с одним сервисом **Postgres**, через ~30 секунд статус **Online**.
+   (Можно и **Empty Project**, а затем на холсте **+ Create** → **Database** → **PostgreSQL**.)
+3. Перед шагом 2 код с `Dockerfile` должен быть в GitHub (`git push`), и CI на нём —
+   зелёный: Railway собирает то, что лежит в репозитории.
 4. Откройте Postgres → вкладка **Variables**.
    → Видны `DATABASE_URL`, `PGHOST`, `PGUSER` и т.д. `DATABASE_URL` указывает на
    `postgres.railway.internal` — это приватная сеть. Ничего не меняйте.

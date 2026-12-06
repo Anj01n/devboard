@@ -23,6 +23,9 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
+# Local instructions for the coding assistant
+CLAUDE.md
+
 # Playwright MCP session artefacts (snapshots, console logs)
 .playwright-mcp/
 
