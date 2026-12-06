@@ -1,130 +1,163 @@
 # DevBoard
 
-A collaborative, real-time Kanban task board — built to demonstrate fullstack development
-with a typed API, relational data, authentication, live updates, and containerized deployment.
+[![CI](https://github.com/Anj01n/devboard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Anj01n/devboard/actions/workflows/ci.yml)
+
+A real-time collaborative Kanban board: boards, columns and cards with drag and drop,
+live sync between everyone on a board, members and roles, and per-board analytics.
+
+**Live demo:** https://YOUR-APP.vercel.app
+
+> Runs on free tiers. After 15 minutes without traffic the API sleeps, and the first
+> request takes about a minute while it wakes up. You stay signed in during the wait.
+
+![Board view](docs/screenshots/board.png)
+
+![Analytics view](docs/screenshots/analytics.png)
 
 ## Features
 
-- **Authentication** — JWT (access + refresh), hashed passwords, protected routes
-- **Boards / Columns / Cards** — full CRUD with drag-and-drop ordering
-- **Real-time collaboration** — changes sync live across users via WebSockets
-- **Membership & roles** — invite members to a board (owner / member)
-- **Analytics** — per-board stats via SQL aggregation
+- **Accounts.** Register and sign in. Short-lived JWT access tokens and rotating refresh
+  tokens in an httpOnly cookie. A reused refresh token is treated as theft and revokes
+  every session of that user.
+- **Boards, columns, cards.** Full CRUD. Drag and drop for cards and columns, with the
+  order stored in the database, so it survives a reload.
+- **Real-time.** Everyone on a board sees changes as they happen, over Socket.IO with one
+  room per board. Joining a room checks board membership, like the REST API does.
+- **Members and roles.** The owner invites people by email and can remove them. A removed
+  member loses access immediately, including their open socket.
+- **Analytics.** Cards per column, created and completed per day, most active members.
+  Computed with SQL aggregation over an activity log that is written in the same
+  transaction as each change.
 
-## Tech Stack
+## Tech stack
 
-**Backend:** Node.js, Express, TypeScript, PostgreSQL, Prisma, Socket.io, Zod, JWT
-**Frontend:** React, TypeScript, Vite, TanStack Query, dnd-kit, React Router
-**Infra:** Docker Compose, Jest, ESLint, Prettier
-
-## Getting Started
-
-```bash
-# 1. Copy env template and fill in values
-cp .env.example .env
-
-# 2. Start Postgres (and the app) via Docker
-docker compose up -d
-
-# 3. Backend
-cd server
-npm install
-npx prisma migrate dev
-npm run dev
-
-# 4. Frontend (in another terminal)
-cd web
-npm install
-npm run dev
-```
-
-## Looking at the data
-
-```bash
-cd server
-npm run db:inspect   # accounts, open sessions, boards — read-only summary
-npm run db:studio    # Prisma Studio, a table browser in the browser
-```
-
-There is no "who is online" table: access tokens are stateless, so the server
-keeps no session list. A live row in `refresh_tokens` (not revoked, not expired)
-is the closest thing to an open session, and that is what `db:inspect` reports.
-
-> **Studio needs a real Postgres.** Against the local `prisma dev` server its
-> introspection fails with SQL state 26000 — that server is PGlite behind a
-> wire-protocol shim and does not support the named prepared statements Studio
-> uses. `db:inspect` goes through the app's own Prisma client and works on both.
-
-## Testing
-
-### Automated (Jest)
-
-Integration tests drive the real Express app in-process (supertest) against a
-**separate** test database — every test starts by truncating all tables.
-
-```bash
-cp .env.test.example .env.test      # points at the test database, never the dev one
-cd server
-npm test
-```
-
-| File | What it pins down |
-|---|---|
-| `tests/auth.test.ts` | refresh-token rotation and reuse detection, SHA-256 at rest, user-enumeration defence (deterministic + timing) |
-| `tests/access.test.ts` | IDOR through the URL on every single-resource route, IDOR through the request body, 404-vs-403 (a foreign object is indistinguishable from a missing one) |
-| `tests/ordering.test.ts` | dense `0..n-1` positions after every operation, plus a seeded model-based test of 60 random moves |
-
-The helpers refuse to truncate if the test `DATABASE_URL` equals the one in `.env`.
-
-Frontend unit tests (Vitest) cover the API client's token refresh — the part
-where a bug is invisible in normal use and fatal when it hits:
-
-```bash
-cd web
-npm test
-```
-
-They pin that many parallel 401s produce exactly **one** refresh (single-flight),
-that a late 401 does not refresh again, that a network failure does not end the
-session, and that the refresh runs under a Web Lock shared across tabs.
-
-> The dev server runs on port **5173** with `strictPort` — it refuses to start if
-> the port is taken rather than moving to another one, because the API's CORS
-> allow-list names exactly that origin.
-
-> **Building the frontend:** `VITE_*` values are baked into the bundle at build
-> time, so the deploy environment must define `VITE_API_URL`. `.env.development`
-> applies to `npm run dev` only. Without it the app renders "DevBoard cannot
-> start" instead of pointing requests at a wrong host. To build and preview
-> locally against the dev API: `npm run build:local && npm run preview`.
-
-> One test — two concurrent refreshes of the same token — needs a database where
-> two connections are two sessions. It is skipped automatically, with a notice,
-> on the local `prisma dev` server (which funnels all connections into one
-> PGlite session) and runs on a real Postgres.
-
-### Manual (Postman)
-
-Import [`postman/DevBoard.postman_collection.json`](postman/DevBoard.postman_collection.json).
-It covers every endpoint in an order that runs end to end, captures ids into
-variables, and carries tests on each request — so **Collection → Run** doubles as
-a live demo. Folder 5 is a security walkthrough: a second user trying to reach
-another user's board through the URL and through the request body.
-
-Headless, from the repo root, with the API running:
-
-```bash
-npx newman run postman/DevBoard.postman_collection.json
-```
+|              |                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------- |
+| **Backend**  | Node.js 22, Express 5, TypeScript (strict), Prisma 7, PostgreSQL 16, Socket.IO, Zod, JWT + bcrypt |
+| **Frontend** | React 19, TypeScript, Vite, TanStack Query, dnd-kit, React Router                                 |
+| **Testing**  | Jest + Supertest (API integration tests on a real database), Vitest (client)                      |
+| **Infra**    | Docker Compose, GitHub Actions, Render (API), Vercel (frontend), Neon (Postgres)                  |
 
 ## Architecture
 
-The backend is organized by **feature module** (auth, boards, columns, cards, members).
-Each module follows: `routes` (HTTP) → `controller` (request/response) → `service`
-(business logic + database). Controllers stay thin; logic lives in services.
+```mermaid
+flowchart LR
+  B[Browser] -- "app + /api/*, same origin" --> V[Vercel<br/>static files + /api rewrite]
+  V -- "/api/* proxied" --> R[Render<br/>Express + Socket.IO]
+  B -- "WebSocket, direct" --> R
+  R -- "pooled connection" --> N[(Neon<br/>PostgreSQL)]
+```
 
-_Architecture diagram to be added._
+- **HTTP goes through Vercel's proxy**, so the API is on the frontend's own origin and the
+  refresh cookie is first-party (`SameSite=Lax`). A cross-site cookie would need
+  `SameSite=None`, which Safari and tracking-protection modes block.
+- **The WebSocket goes straight to Render**, because the proxy does not carry upgrades.
+  It needs no cookie: the access token travels in the handshake.
+- **The backend is organized by feature**: `auth`, `boards`, `columns`, `cards`,
+  `members`, `analytics`, `activity`. Each has `routes → controller → service`:
+  controllers handle HTTP, services hold the business logic and the Prisma queries.
 
-## Status
+```
+server/src/
+  modules/<feature>/   routes, controller, service, Zod schema, access guard
+  realtime/            Socket.IO server, typed event contract
+  middleware/          auth guard, validation, error handler, rate limit
+  config/env.ts        environment validated with Zod at startup
+web/src/
+  api/                 fetch client (single-flight token refresh) and per-resource calls
+  pages/               auth, board list, board view, analytics
+  lib/                 socket client, access-token storage, query client
+```
 
-🚧 In active development.
+## Running locally
+
+Requirements: Node.js 22 and Docker.
+
+```bash
+# 1. Environment: one .env at the repo root for Postgres and the API
+cp .env.example .env
+
+# 2. Postgres 16 in Docker, published on localhost:5433
+docker compose up -d
+
+# 3. API on http://localhost:4000
+cd server
+npm ci
+npm run db:deploy        # applies the committed migrations
+npm run dev
+
+# 4. Web app on http://localhost:5173 (second terminal)
+cd web
+npm ci
+npm run dev
+```
+
+Open http://localhost:5173 and register. Run the app in two browser windows (one of them
+private) with two accounts to see real-time sync.
+
+<details>
+<summary>Without Docker</summary>
+
+Prisma's local server runs Postgres (PGlite) without virtualization:
+
+```bash
+cd server
+npx prisma dev --db-port 51214 --shadow-db-port 51215
+```
+
+Point `DATABASE_URL` in `.env` at the URL it prints, add `SHADOW_DATABASE_URL`, and set
+`DATABASE_POOL_SIZE=1`: it serves every connection through one session.
+</details>
+
+## Testing
+
+```bash
+# API: integration tests against a separate database (tables are truncated per test)
+docker compose exec postgres createdb -U devboard devboard_test
+cp .env.test.example .env.test   # set DATABASE_URL to .../devboard_test on localhost:5433
+cd server && npm test
+
+# Web
+cd web && npm test
+```
+
+| Suite                            | What it pins down                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `server/tests/auth.test.ts`      | refresh-token rotation and reuse detection, hashed tokens at rest, no user enumeration (responses and timing) |
+| `server/tests/access.test.ts`    | IDOR through the URL and through the request body on every route, 404 instead of 403 for foreign objects      |
+| `server/tests/ordering.test.ts`  | dense `0..n-1` positions after every operation, plus a seeded model-based test of random moves                |
+| `server/tests/realtime.test.ts`  | socket handshake auth, room membership checks, broadcasts, eviction on member removal                         |
+| `server/tests/members.test.ts`   | inviting, listing and removing members, invite rate limit                                                     |
+| `server/tests/analytics.test.ts` | activity log written with each change, aggregation results                                                    |
+| `web/src/api/client.test.ts`     | many parallel 401s cause exactly one refresh, cross-tab Web Lock, network errors keep the session             |
+
+The test helpers refuse to truncate anything if the test `DATABASE_URL` matches the dev one.
+
+Manual API testing: [`postman/DevBoard.postman_collection.json`](postman/DevBoard.postman_collection.json)
+runs end to end with **Collection → Run** (or `npx newman run ...`), including a folder that
+tries to reach another user's board.
+
+## CI/CD
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml):
+
+- **Every pull request and push:** install, lint, format check, typecheck, tests and build,
+  for the server and the web app in parallel. Server tests run against a Postgres service
+  container.
+- **Push to `main`, after both jobs pass:** deploy the API to Render pinned to the tested
+  commit, wait until `/health` reports that commit (migrations run on start), deploy the
+  frontend to Vercel, and smoke-test the `/api` proxy.
+
+The API goes out before the frontend that depends on it. Step-by-step setup and the
+production checks are in [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## Inspecting data
+
+```bash
+cd server
+npm run db:inspect   # read-only summary: accounts, open sessions, boards
+npm run db:studio    # Prisma Studio
+```
+
+There is no "who is online" table: access tokens are stateless. A live row in
+`refresh_tokens` (not revoked, not expired) is the closest thing to an open session.

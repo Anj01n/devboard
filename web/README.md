@@ -1,32 +1,21 @@
-# React + TypeScript + Vite
+# DevBoard web
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React + TypeScript client. Setup, architecture and deployment are in the
+[root README](../README.md).
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm run dev          # http://localhost:5173, talks to the API on :4000
+npm test             # Vitest
+npm run build        # typecheck + production bundle
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+`VITE_*` values are baked into the bundle at build time:
+
+| Variable          | Dev (`.env.development`)                 | Production (Vercel)                                    |
+| ----------------- | ---------------------------------------- | ------------------------------------------------------ |
+| `VITE_API_URL`    | `http://localhost:4000`                  | `/` — same origin, Vercel proxies `/api` to the API    |
+| `VITE_SOCKET_URL` | not needed, falls back to `VITE_API_URL` | the API's own URL: the proxy does not carry WebSockets |
+
+A build without them renders "DevBoard cannot start" with the reason, instead of calling
+the wrong host. To try a production build against the local API:
+`npm run build:local && npm run preview`.
