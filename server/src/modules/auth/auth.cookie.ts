@@ -6,8 +6,8 @@ export const REFRESH_COOKIE = 'devboard_refresh';
 
 /**
  * httpOnly keeps the 7-day credential away from page JavaScript. The cookie is
- * always first-party: in production the frontend proxies /api to the backend,
- * and in dev localhost:5173 and :4000 are one site. So it can be Lax, which also
+ * always first-party: in production the API serves the frontend from its own
+ * origin, and in dev localhost:5173 and :4000 are one site. So it can be Lax, which also
  * keeps another site from making the browser POST to /refresh with it (CSRF).
  * A cross-site cookie would need SameSite=None, which Safari blocks outright.
  */

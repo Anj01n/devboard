@@ -21,8 +21,10 @@ const envSchema = z.object({
 
   CLIENT_ORIGIN: z.string().url().default('http://localhost:5173'),
 
-  // Set by Render on every deploy. CI polls /health for it to know the new build is live.
-  RENDER_GIT_COMMIT: z.string().optional(),
+  // Production only: the built frontend, served from the API's origin (see the Dockerfile).
+  WEB_DIST_DIR: z.string().optional(),
+  // Baked into the image at build time; /health reports it, so you can see which commit is live.
+  GIT_COMMIT: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
