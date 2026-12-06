@@ -54,21 +54,22 @@ flowchart LR
 
 ## Шаг 2. Сервис из GitHub-репозитория
 
-1. На холсте **+ Create** → **GitHub Repo** → выберите `devboard`.
-   Если репозитория нет в списке: **Configure GitHub App** → дайте Railway доступ к нему.
-   → Появляется сервис `devboard`, сразу стартует первая сборка.
-2. Откройте сервис → **Deployments** → последний деплой → **Build Logs**.
-   → В начале строка `Using detected Dockerfile` — Railway сам нашёл `Dockerfile` в корне.
-3. Первый деплой **упадёт** с `Invalid environment variables: DATABASE_URL ...` — это
-   ожидаемо, переменных ещё нет. Настраиваем дальше, потом передеплоим.
+1. Правый клик по пустому месту холста (или **+ Create**) → **GitHub Repository** →
+   `Anj01n/devboard`.
+   Если список пуст: **Configure GitHub App** → **Only select repositories** → `devboard` →
+   **Install & Authorize** → в Railway **Refresh**.
+   → Появляется карточка `devboard` с пометкой **New**, справа открываются её **Settings**.
+2. Railway **копит изменения**: вверху плашка «Apply N changes» с кнопкой **Deploy**.
+   Пока её не нажимайте — сначала шаги 3–5, тогда первый деплой сразу будет рабочим.
 
 ## Шаг 3. Домен
 
 1. Сервис `devboard` → **Settings** → **Networking** → **Public Networking** →
    **Generate Domain**.
-2. Если Railway спросит порт — оставьте предложенный. Приложение слушает порт из
-   переменной `PORT`, которую Railway задаёт сам.
+2. **Target port** → `8080` (тот же порт задаём переменной `PORT` на шаге 4).
    → Появляется домен вида `devboard-production-xxxx.up.railway.app`.
+3. **Scale** → **Regions**: регион приложения должен совпадать с регионом Postgres
+   (Postgres → **Settings**). Для европейской аудитории — **EU West (Amsterdam)** у обоих.
 
 Это и есть адрес приложения. Домен нужен до переменных: на него ссылается `CLIENT_ORIGIN`.
 
@@ -82,6 +83,7 @@ DIRECT_URL=${{Postgres.DATABASE_URL}}
 JWT_ACCESS_SECRET=<сгенерируйте>
 JWT_REFRESH_SECRET=<сгенерируйте, другой>
 CLIENT_ORIGIN=https://${{RAILWAY_PUBLIC_DOMAIN}}
+PORT=8080
 ```
 
 Секреты сгенерируйте локально, два **разных** значения:
@@ -90,7 +92,7 @@ CLIENT_ORIGIN=https://${{RAILWAY_PUBLIC_DOMAIN}}
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
-**Update Variables** → вверху появляется панель с изменениями → **Deploy**.
+**Update Variables**. Изменения добавятся к плашке вверху — **Deploy** нажмём после шага 5.
 
 | Переменная                                | Зачем                                                                                                                                                                                                                                                                            |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -98,12 +100,12 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 | `DIRECT_URL`                              | подключение для миграций. У Railway Postgres нет пулера, поэтому это тот же адрес. Если когда-нибудь включите PgBouncer, `DATABASE_URL` переедет на пулер, а `DIRECT_URL` останется прямым: `prisma migrate` держит advisory lock, а пулер в режиме transaction его не сохраняет |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | подписи токенов, минимум 32 символа. Смена значения разлогинит всех                                                                                                                                                                                                              |
 | `CLIENT_ORIGIN`                           | адрес приложения. На одном домене CORS не участвует, но сервер требует валидный URL, и так он остаётся честным                                                                                                                                                                   |
+| `PORT`                                    | порт, который слушает сервер. Задан явно и совпадает с Target port домена — без автоопределения                                                                                                                                                                                  |
 
 Задавать **не нужно**:
 
 | Переменная                                                | Почему                                                        |
 | --------------------------------------------------------- | ------------------------------------------------------------- |
-| `PORT`                                                    | задаёт Railway                                                |
 | `NODE_ENV=production`, `WEB_DIST_DIR`                     | заданы в `Dockerfile`                                         |
 | `GIT_COMMIT`                                              | `Dockerfile` берёт его из `RAILWAY_GIT_COMMIT_SHA` при сборке |
 | `JWT_ACCESS_TTL`, `JWT_REFRESH_TTL`, `DATABASE_POOL_SIZE` | у них есть значения по умолчанию (15m, 7d, 10)                |
@@ -124,8 +126,8 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
    в `main` — `.github/workflows/ci.yml` такой. Теперь Railway выкатывает коммит только
    после зелёного CI; красный CI — деплой пропускается.
 
-После изменения настроек нажмите **Deploy** на панели изменений (или
-**Deployments → ⋮ → Redeploy**).
+Теперь нажмите **Deploy** на плашке «Apply N changes» вверху. Позже, чтобы перезапустить
+без нового коммита: **Deployments → ⋮ → Redeploy**.
 
 ## Шаг 6. Деплой и что должно быть в логах
 
@@ -260,5 +262,6 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 | Деплой висит в **Waiting for CI**                                 | CI ещё идёт или упал                                  | GitHub → Actions; красный CI — деплой пропущен                               |
 | Нет переключателя **Wait for CI**                                 | Railway не видит workflow с push в `main`             | проверить, что `ci.yml` в `main` и триггер `push: branches: [main]` на месте |
 | `DevBoard cannot start: VITE_API_URL is not set`                  | фронт собран не через `Dockerfile`                    | в **Settings → Build** должен быть Dockerfile                                |
-| Healthcheck failed                                                | сервер не стартовал или слушает не `PORT`             | Deploy Logs; не задавайте `PORT` вручную                                     |
+| Healthcheck failed                                                | сервер не стартовал                                   | Deploy Logs: ошибка старта или `Invalid environment variables`               |
+| Деплой Active, но домен отдаёт `Application failed to respond`    | `PORT` не совпадает с Target port домена              | оба `8080`: **Variables** и **Settings → Networking**                        |
 | `/health` отдаёт `"commit": null`                                 | Railway не передал SHA в сборку (деплой не из GitHub) | на работу не влияет                                                          |
