@@ -1,6 +1,6 @@
 import { io, type Socket } from 'socket.io-client';
 import type { ClientToServerEvents, ServerToClientEvents } from '../api/realtime-events';
-import { SOCKET_URL } from '../config';
+import { API_URL } from '../config';
 import { getAccessToken } from './access-token';
 
 export type AppSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -11,7 +11,8 @@ let socket: AppSocket | null = null;
 let recoverSession: (() => Promise<boolean>) | null = null;
 
 function create(): AppSocket {
-  const instance: AppSocket = io(SOCKET_URL, {
+  // io('') would resolve to "https://", so the same-origin case passes the page's origin.
+  const instance: AppSocket = io(API_URL || window.location.origin, {
     autoConnect: false,
     // A function, so every reconnect sends the current token, not the one from page load.
     auth: (cb: (data: Record<string, unknown>) => void) => cb({ token: getAccessToken() }),
