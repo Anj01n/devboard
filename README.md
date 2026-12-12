@@ -20,6 +20,8 @@ live sync between everyone on a board, members and roles, and per-board analytic
 - **Accounts.** Register and sign in. Short-lived JWT access tokens and rotating refresh
   tokens in an httpOnly cookie. A reused refresh token is treated as theft and revokes
   every session of that user.
+- **A board to start with.** A new account opens on a "Welcome to DevBoard" board whose
+  cards explain the app. They are ordinary rows, created in the same transaction as the user.
 - **Boards, columns, cards.** Full CRUD. Drag and drop for cards and columns, with the
   order stored in the database, so it survives a reload.
 - **Real-time.** Everyone on a board sees changes as they happen, over Socket.IO with one
@@ -122,16 +124,18 @@ cd server && npm test
 cd web && npm test
 ```
 
-| Suite                            | What it pins down                                                                                             |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `server/tests/auth.test.ts`      | refresh-token rotation and reuse detection, hashed tokens at rest, no user enumeration (responses and timing) |
-| `server/tests/access.test.ts`    | IDOR through the URL and through the request body on every route, 404 instead of 403 for foreign objects      |
-| `server/tests/ordering.test.ts`  | dense `0..n-1` positions after every operation, plus a seeded model-based test of random moves                |
-| `server/tests/realtime.test.ts`  | socket handshake auth, room membership checks, broadcasts, eviction on member removal                         |
-| `server/tests/members.test.ts`   | inviting, listing and removing members, invite rate limit                                                     |
-| `server/tests/analytics.test.ts` | activity log written with each change, aggregation results                                                    |
-| `server/tests/web-app.test.ts`   | the API origin serves the app shell on client-side routes, immutable assets, JSON 404 for unknown API routes  |
-| `web/src/api/client.test.ts`     | many parallel 401s cause exactly one refresh, cross-tab Web Lock, network errors keep the session             |
+| Suite                                | What it pins down                                                                                             |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `server/tests/auth.test.ts`          | refresh-token rotation and reuse detection, hashed tokens at rest, no user enumeration (responses and timing) |
+| `server/tests/access.test.ts`        | IDOR through the URL and through the request body on every route, 404 instead of 403 for foreign objects      |
+| `server/tests/ordering.test.ts`      | dense `0..n-1` positions after every operation, plus a seeded model-based test of random moves                |
+| `server/tests/realtime.test.ts`      | socket handshake auth, room membership checks, broadcasts, eviction on member removal                         |
+| `server/tests/members.test.ts`       | inviting, listing and removing members, invite rate limit                                                     |
+| `server/tests/analytics.test.ts`     | activity log written with each change, aggregation results                                                    |
+| `server/tests/welcome-board.test.ts` | the example board is created with the account, or neither is                                                  |
+| `server/tests/web-app.test.ts`       | the API origin serves the app shell on client-side routes, immutable assets, JSON 404 for unknown API routes  |
+| `web/src/theme.test.ts`              | every text colour is at least 4.5:1 (WCAG AA) on every surface of the theme                                   |
+| `web/src/api/client.test.ts`         | many parallel 401s cause exactly one refresh, cross-tab Web Lock, network errors keep the session             |
 
 The test helpers refuse to truncate anything if the test `DATABASE_URL` matches the dev one.
 
