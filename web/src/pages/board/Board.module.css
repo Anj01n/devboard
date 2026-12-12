@@ -67,9 +67,17 @@
   font-size: var(--text-sm);
 }
 
+.realtime[data-status='live'] {
+  color: var(--success);
+}
+
+.realtime[data-status='offline'] {
+  color: var(--danger);
+}
+
 .realtimeDot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--text-subtle);
   transition:
@@ -121,7 +129,7 @@
 }
 
 .tab[aria-current='page'] {
-  background: var(--surface-hover);
+  background: var(--accent-soft);
   color: var(--text);
 }
 
@@ -169,6 +177,7 @@
   gap: var(--space-2);
   min-height: 0;
   padding: var(--space-2);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
 }
@@ -376,6 +385,7 @@
   flex-direction: column;
   gap: 6px;
   padding: var(--space-2);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
 }

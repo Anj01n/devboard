@@ -107,13 +107,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--text-muted);
+  color: var(--success);
   font-size: var(--text-sm);
 }
 
 .previewDot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--success);
   box-shadow: 0 0 0 3px var(--success-soft);
@@ -132,6 +132,7 @@
   flex-direction: column;
   gap: 6px;
   padding: var(--space-2);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
 }

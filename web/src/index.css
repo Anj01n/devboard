@@ -1,32 +1,35 @@
 :root {
   /* Depth comes from lightness: the higher a surface sits, the lighter it is.
      Shadows have almost nothing to fall on in a dark theme. */
-  --bg: #0e0f11;
-  --surface: #131417;
-  --surface-raised: #1a1b1f;
-  --surface-hover: #202126;
-  --border: #23252a;
-  --border-strong: #31343b;
+  --bg: #0b0c0e;
+  --surface: #191b20;
+  --surface-raised: #262930;
+  --surface-hover: #2f333b;
+  --border: #343841;
+  --border-strong: #4d535f;
 
-  --text: #e8e9ec;
-  --text-muted: #8b8f98;
-  --text-subtle: #5f636b;
+  /* Every text colour is at least 4.5:1 (WCAG AA) on every surface above,
+     the lightest included. src/theme.test.ts holds the palette to it. */
+  --text: #eff0f3;
+  --text-muted: #b0b5bf;
+  --text-subtle: #989ea9;
 
   /* Lighter than the background so it works both as text and as a fill
-     under dark text. Reserved for focus, primary actions and drop targets. */
-  --accent: #7aa2ff;
-  --accent-hover: #93b4ff;
+     under dark text. Reserved for focus, primary actions, drop targets and
+     the place the user is in. */
+  --accent: #7099ff;
+  --accent-hover: #8fb0ff;
   --accent-contrast: #0b0d12;
-  --accent-soft: rgb(122 162 255 / 0.12);
+  --accent-soft: rgb(112 153 255 / 0.2);
 
-  --success: #4cc38a;
-  --success-soft: rgb(76 195 138 / 0.15);
-  --danger: #f0686c;
-  --danger-soft: rgb(240 104 108 / 0.12);
+  --success: #4fd394;
+  --success-soft: rgb(79 211 148 / 0.2);
+  --danger: #f9797d;
+  --danger-soft: rgb(249 121 125 / 0.14);
 
   /* Chart marks, validated against --surface: inside the lightness band, ≥3:1.
      The UI accent is too light to use as a fill, so charts get their own step. */
-  --chart-neutral: #68748f;
+  --chart-neutral: #76829e;
   --chart-accent: #6590ec;
 
   --radius: 6px;

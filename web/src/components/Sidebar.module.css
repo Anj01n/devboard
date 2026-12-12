@@ -93,9 +93,13 @@
 }
 
 .item[aria-current='page'] {
-  background: var(--surface-hover);
+  background: var(--accent-soft);
   color: var(--text);
   font-weight: 500;
+}
+
+.item[aria-current='page'] svg {
+  color: var(--accent);
 }
 
 .itemLabel {
