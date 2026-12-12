@@ -7,8 +7,8 @@ import styles from './BoardsPage.module.css';
 // Fixed locale: the UI is English, and a browser locale would mix languages on one screen.
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
 
-function CreateBoardForm() {
-  const [title, setTitle] = useState('');
+function CreateBoardForm({ initialTitle = '' }: { initialTitle?: string }) {
+  const [title, setTitle] = useState(initialTitle);
   const create = useCreateBoard();
 
   const submit = (event: FormEvent) => {
@@ -51,6 +51,35 @@ function SkeletonRows() {
   );
 }
 
+function EmptyState() {
+  return (
+    <section className={styles.empty} aria-labelledby="empty-title">
+      <div className={styles.emptyIntro}>
+        <h2 id="empty-title" className={styles.emptyTitle}>
+          Create your first board
+        </h2>
+        <p className={controls.muted}>
+          DevBoard is a shared task board. You see what is planned, what is in progress and what is
+          done, and everyone on the board sees changes the moment they happen.
+        </p>
+      </div>
+      <ol className={styles.steps}>
+        <li>
+          <strong>Create a board</strong> for a project or a team.
+        </li>
+        <li>
+          <strong>Add columns</strong> for the stages of work: To do, In progress, Done.
+        </li>
+        <li>
+          <strong>Add cards and drag them</strong> from column to column as the work moves.
+        </li>
+      </ol>
+      {/* Prefilled, so the button works on the first click. */}
+      <CreateBoardForm initialTitle="My first board" />
+    </section>
+  );
+}
+
 export function BoardsPage() {
   const boards = useBoards();
 
@@ -75,15 +104,7 @@ export function BoardsPage() {
           </div>
         )}
 
-        {boards.data?.length === 0 && (
-          <section className={styles.empty}>
-            <h2 className={styles.emptyTitle}>No boards yet</h2>
-            <p className={controls.muted}>
-              A board holds columns of cards that everyone on it sees change live.
-            </p>
-            <CreateBoardForm />
-          </section>
-        )}
+        {boards.data?.length === 0 && <EmptyState />}
 
         {boards.data && boards.data.length > 0 && (
           <>

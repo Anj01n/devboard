@@ -130,13 +130,43 @@
 .empty {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  max-width: 440px;
-  padding: var(--space-6) 0;
+  gap: var(--space-5);
+  max-width: 520px;
+  margin-top: var(--space-5);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.emptyIntro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .emptyTitle {
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
+  letter-spacing: -0.01em;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--text-muted);
+}
+
+.steps strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.empty .create input,
+.empty .create button {
+  height: 36px;
 }
 
 @media (max-width: 560px) {
