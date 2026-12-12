@@ -8,6 +8,7 @@ import {
   verifyRefreshToken,
   type SignedRefreshToken,
 } from '../../lib/tokens';
+import { createWelcomeBoard } from '../boards/welcome-board';
 import type { LoginInput, RegisterInput } from './auth.schema';
 
 /** About 250ms per hash: unnoticeable at login, expensive for mass guessing. */
@@ -31,6 +32,11 @@ export interface AuthResult {
   refreshToken: SignedRefreshToken;
 }
 
+export interface RegisterResult extends AuthResult {
+  /** Tells the client where to take a new user without fetching the board list first. */
+  welcomeBoardId: string;
+}
+
 const toPublicUser = (user: PublicUser): PublicUser => ({
   id: user.id,
   email: user.email,
@@ -51,14 +57,18 @@ async function issueTokens(user: PublicUser): Promise<AuthResult> {
   return { user: toPublicUser(user), accessToken: signAccessToken(user.id), refreshToken };
 }
 
-export async function register(input: RegisterInput): Promise<AuthResult> {
+export async function register(input: RegisterInput): Promise<RegisterResult> {
+  // Outside the transaction: 250ms of hashing must not hold a database connection.
   const passwordHash = await bcrypt.hash(input.password, BCRYPT_COST);
 
   try {
-    const user = await prisma.user.create({
-      data: { email: input.email, name: input.name, passwordHash },
+    const { user, welcomeBoardId } = await prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: { email: input.email, name: input.name, passwordHash },
+      });
+      return { user: created, welcomeBoardId: await createWelcomeBoard(tx, created.id) };
     });
-    return await issueTokens(user);
+    return { ...(await issueTokens(user)), welcomeBoardId };
   } catch (error) {
     if (isUniqueViolation(error)) {
       throw HttpError.conflict('This email is already registered');

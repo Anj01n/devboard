@@ -10,6 +10,11 @@ export interface Session {
   accessToken: string;
 }
 
+/** Registration also creates an example board; new users land on it. */
+export interface NewAccount extends Session {
+  welcomeBoardId: string;
+}
+
 export type Role = 'OWNER' | 'MEMBER';
 
 export interface Member {

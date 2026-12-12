@@ -29,6 +29,10 @@ export function PublicOnlyRoute() {
 
   if (auth.status === 'loading') return <FullPageStatus label="Loading…" />;
   if (auth.status === 'authenticated') {
+    // Only straight from the form: on a later Back to /login the board may be gone.
+    if (auth.welcomeBoardId && location.pathname === '/register') {
+      return <Navigate to={`/boards/${auth.welcomeBoardId}`} replace />;
+    }
     return <Navigate to={safeReturnPath(location.state)} replace />;
   }
 

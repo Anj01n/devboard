@@ -10,7 +10,8 @@ import type { User } from '../api/types';
  */
 export type AuthState =
   | { status: 'loading'; user: null }
-  | { status: 'authenticated'; user: User }
+  // welcomeBoardId is set only by a registration, until the next reload or login.
+  | { status: 'authenticated'; user: User; welcomeBoardId?: string }
   | { status: 'unauthenticated'; user: null };
 
 export type AuthContextValue = AuthState & {

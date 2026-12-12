@@ -1,6 +1,6 @@
 import { setAccessToken } from '../lib/access-token';
 import { apiFetch } from './client';
-import type { Session, User } from './types';
+import type { NewAccount, Session, User } from './types';
 
 export interface LoginInput {
   email: string;
@@ -12,7 +12,7 @@ export interface RegisterInput extends LoginInput {
 }
 
 /** Every way of obtaining a session goes through here, so the token is never missed. */
-function startSession(session: Session): Session {
+function startSession<T extends Session>(session: T): T {
   setAccessToken(session.accessToken);
   return session;
 }
@@ -29,7 +29,7 @@ export const authApi = {
 
   register: async (input: RegisterInput) =>
     startSession(
-      await apiFetch<Session>('/api/auth/register', {
+      await apiFetch<NewAccount>('/api/auth/register', {
         method: 'POST',
         body: input,
         skipAuthRetry: true,

@@ -11,39 +11,46 @@ export interface ActivityContext {
   actorId: string;
 }
 
-export interface ActivityInput extends ActivityContext {
+interface ActivityEntry {
   type: ActivityType;
   card: Ref;
   from?: Ref;
   to?: Ref;
 }
 
+export type ActivityInput = ActivityContext & ActivityEntry;
+
 /**
  * Takes the transaction client, not `prisma`, so an event can only be written
  * inside the transaction of the change it describes: both commit or neither.
  * Titles are copied in so the history survives the card or column being deleted.
  */
-export async function recordActivity(
+export async function recordActivities(
   tx: Prisma.TransactionClient,
-  input: ActivityInput,
+  { boardId, actorId }: ActivityContext,
+  entries: ActivityEntry[],
 ): Promise<void> {
   const actor = await tx.user.findUniqueOrThrow({
-    where: { id: input.actorId },
+    where: { id: actorId },
     select: { name: true },
   });
 
-  await tx.activityEvent.create({
-    data: {
-      type: input.type,
-      boardId: input.boardId,
-      actorId: input.actorId,
+  await tx.activityEvent.createMany({
+    data: entries.map(({ type, card, from, to }) => ({
+      type,
+      boardId,
+      actorId,
       actorName: actor.name,
-      cardId: input.card.id,
-      cardTitle: input.card.title,
-      fromColumnId: input.from?.id ?? null,
-      fromColumnTitle: input.from?.title ?? null,
-      toColumnId: input.to?.id ?? null,
-      toColumnTitle: input.to?.title ?? null,
-    },
+      cardId: card.id,
+      cardTitle: card.title,
+      fromColumnId: from?.id ?? null,
+      fromColumnTitle: from?.title ?? null,
+      toColumnId: to?.id ?? null,
+      toColumnTitle: to?.title ?? null,
+    })),
   });
+}
+
+export function recordActivity(tx: Prisma.TransactionClient, input: ActivityInput): Promise<void> {
+  return recordActivities(tx, input, [input]);
 }

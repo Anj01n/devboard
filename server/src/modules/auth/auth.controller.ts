@@ -8,7 +8,11 @@ import * as authService from './auth.service';
 export async function register(req: TypedRequest<RegisterInput>, res: Response): Promise<void> {
   const result = await authService.register(req.body);
   setRefreshCookie(res, result.refreshToken);
-  res.status(201).json({ user: result.user, accessToken: result.accessToken });
+  res.status(201).json({
+    user: result.user,
+    accessToken: result.accessToken,
+    welcomeBoardId: result.welcomeBoardId,
+  });
 }
 
 export async function login(req: TypedRequest<LoginInput>, res: Response): Promise<void> {
