@@ -66,8 +66,13 @@ export function removeMember(token: string, boardId: string, userId: string) {
   return api().delete(`/api/boards/${boardId}/members/${userId}`).set(bearer(token));
 }
 
+/** Empty, so a test sees only the columns it created itself. */
 export async function createBoard(token: string, title = 'Board'): Promise<string> {
-  const res = await api().post('/api/boards').set(bearer(token)).send({ title }).expect(201);
+  const res = await api()
+    .post('/api/boards')
+    .set(bearer(token))
+    .send({ title, template: 'empty' })
+    .expect(201);
   return (res.body as { board: { id: string } }).board.id;
 }
 

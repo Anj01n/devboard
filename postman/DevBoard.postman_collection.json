@@ -509,7 +509,7 @@
             "description": "The creator becomes OWNER — the board and the owner membership are written in one transaction.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Sprint {{runId}}\"\n}",
+              "raw": "{\n  \"title\": \"Sprint {{runId}}\",\n  \"template\": \"empty\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

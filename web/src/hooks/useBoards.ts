@@ -10,7 +10,7 @@ export function useBoards() {
   });
 }
 
-/** Opens the new board straight away: adding columns is the next thing anyone does. */
+/** Opens the new board straight away: adding cards is the next thing anyone does. */
 export function useCreateBoard() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();

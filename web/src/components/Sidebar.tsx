@@ -59,7 +59,7 @@ function NewBoard() {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = title.trim();
-    if (trimmed) create.mutate(trimmed, { onSuccess: close });
+    if (trimmed) create.mutate({ title: trimmed }, { onSuccess: close });
   };
 
   if (!open) {

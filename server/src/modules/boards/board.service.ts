@@ -11,9 +11,15 @@ const boardSelect = {
   updatedAt: true,
 } as const;
 
+const TEMPLATE_COLUMNS: Record<CreateBoardInput['template'], string[]> = {
+  kanban: ['To do', 'In progress', 'Done'],
+  empty: [],
+};
+
 /**
  * The creator also gets an OWNER membership, so every access check is the same
- * single lookup in one table. The nested create runs in one transaction.
+ * single lookup in one table. Prisma runs a nested create in one transaction:
+ * the board appears with its membership and all its columns, or not at all.
  */
 export function createBoard(userId: string, input: CreateBoardInput) {
   return prisma.board.create({
@@ -21,6 +27,9 @@ export function createBoard(userId: string, input: CreateBoardInput) {
       title: input.title,
       ownerId: userId,
       memberships: { create: { userId, role: 'OWNER' } },
+      columns: {
+        create: TEMPLATE_COLUMNS[input.template].map((title, position) => ({ title, position })),
+      },
     },
     select: boardSelect,
   });

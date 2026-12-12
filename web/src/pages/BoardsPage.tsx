@@ -9,12 +9,13 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
 
 function CreateBoardForm({ initialTitle = '' }: { initialTitle?: string }) {
   const [title, setTitle] = useState(initialTitle);
+  const [withColumns, setWithColumns] = useState(true);
   const create = useCreateBoard();
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = title.trim();
-    if (trimmed) create.mutate(trimmed);
+    if (trimmed) create.mutate({ title: trimmed, template: withColumns ? 'kanban' : 'empty' });
   };
 
   return (
@@ -30,6 +31,14 @@ function CreateBoardForm({ initialTitle = '' }: { initialTitle?: string }) {
       <button className={controls.primary} type="submit" disabled={create.isPending}>
         {create.isPending ? 'Creating…' : 'Create board'}
       </button>
+      <label className={styles.template}>
+        <input
+          type="checkbox"
+          checked={withColumns}
+          onChange={(e) => setWithColumns(e.target.checked)}
+        />
+        Start with To do, In progress and Done columns
+      </label>
       {create.isError && (
         <p className={controls.error} role="alert">
           {create.error.message}
@@ -68,7 +77,7 @@ function EmptyState() {
           <strong>Create a board</strong> for a project or a team.
         </li>
         <li>
-          <strong>Add columns</strong> for the stages of work: To do, In progress, Done.
+          <strong>Adjust the columns</strong>: rename, add or reorder them to match how you work.
         </li>
         <li>
           <strong>Add cards and drag them</strong> from column to column as the work moves.

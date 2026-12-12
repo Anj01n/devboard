@@ -22,7 +22,8 @@ live sync between everyone on a board, members and roles, and per-board analytic
   every session of that user.
 - **A board to start with.** A new account opens on a "Welcome to DevBoard" board whose
   cards explain the app. They are ordinary rows, created in the same transaction as the user.
-- **Boards, columns, cards.** Full CRUD. Drag and drop for cards and columns, with the
+- **Boards, columns, cards.** Full CRUD. A new board starts with To do, In progress and Done,
+  or empty if you prefer your own stages. Drag and drop for cards and columns, with the
   order stored in the database, so it survives a reload.
 - **Real-time.** Everyone on a board sees changes as they happen, over Socket.IO with one
   room per board. Joining a room checks board membership, like the REST API does.
@@ -132,6 +133,7 @@ cd web && npm test
 | `server/tests/realtime.test.ts`      | socket handshake auth, room membership checks, broadcasts, eviction on member removal                         |
 | `server/tests/members.test.ts`       | inviting, listing and removing members, invite rate limit                                                     |
 | `server/tests/analytics.test.ts`     | activity log written with each change, aggregation results                                                    |
+| `server/tests/boards.test.ts`        | a new board gets its template columns in the same transaction, or nothing is created                          |
 | `server/tests/welcome-board.test.ts` | the example board is created with the account, or neither is                                                  |
 | `server/tests/web-app.test.ts`       | the API origin serves the app shell on client-side routes, immutable assets, JSON 404 for unknown API routes  |
 | `web/src/theme.test.ts`              | every text colour is at least 4.5:1 (WCAG AA) on every surface of the theme                                   |

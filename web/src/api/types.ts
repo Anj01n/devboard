@@ -25,6 +25,9 @@ export interface Member {
   joinedAt: string;
 }
 
+/** Which columns a new board starts with. */
+export type BoardTemplate = 'kanban' | 'empty';
+
 export interface BoardSummary {
   id: string;
   title: string;
