@@ -7,6 +7,7 @@ import { Icon } from '../../components/Icon';
 import { InlineCreate } from '../../components/InlineCreate';
 import { InlineEdit } from '../../components/InlineEdit';
 import { Menu, MenuItem } from '../../components/Menu';
+import { Tooltip } from '../../components/Tooltip';
 import controls from '../../styles/controls.module.css';
 import styles from './Board.module.css';
 import { SortableCard } from './SortableCard';
@@ -49,7 +50,6 @@ export function ColumnView({ column, actions, onOpenCard, handle, headerProps }:
   return (
     <section className={styles.column} aria-label={column.title}>
       <header className={styles.columnHeader} {...headerProps}>
-        {handle}
         <h2 className={styles.columnTitle}>
           <InlineEdit
             value={column.title}
@@ -62,14 +62,17 @@ export function ColumnView({ column, actions, onOpenCard, handle, headerProps }:
           {column.cards.length}
         </span>
         <span className={styles.columnActions}>
-          <button
-            type="button"
-            className={controls.iconButton}
-            aria-label={`Add a card to ${column.title}`}
-            onClick={() => setAdding(true)}
-          >
-            <Icon name="plus" size={14} />
-          </button>
+          {handle}
+          <Tooltip text="Add a card to this column">
+            <button
+              type="button"
+              className={controls.iconButton}
+              aria-label={`Add a card to ${column.title}`}
+              onClick={() => setAdding(true)}
+            >
+              <Icon name="plus" size={14} />
+            </button>
+          </Tooltip>
           <Menu label={`Actions for column ${column.title}`}>
             <MenuItem tone="danger" onSelect={confirmDelete}>
               Delete column
@@ -115,6 +118,7 @@ export function ColumnView({ column, actions, onOpenCard, handle, headerProps }:
 
       <InlineCreate
         triggerLabel="Add card"
+        hint="A task, idea or bug: goes to the end of the column"
         placeholder="Card title"
         submitLabel="Add card"
         maxLength={200}

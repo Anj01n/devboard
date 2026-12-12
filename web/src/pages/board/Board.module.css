@@ -322,8 +322,8 @@
   color: var(--text-subtle);
 }
 
-/* Pointer users drag the whole card; the handle is for keyboard users and
-   appears only while it has keyboard focus. */
+/* The whole card drags, so the handle is a hint for pointer users, shown on
+   hover, and the control itself for keyboard users, shown on focus. */
 .handle {
   position: absolute;
   top: 7px;
@@ -340,18 +340,25 @@
   opacity: 0;
   cursor: grab;
   touch-action: none;
+  transition: opacity var(--duration) var(--ease);
+}
+
+.card:hover .handle,
+.columnHeader:hover .handle,
+.handle:focus-visible {
+  opacity: 1;
 }
 
 .handle:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-  opacity: 1;
 }
 
+/* In the flow rather than absolute: over the header it would cover the title. */
 .columnHeader .handle {
-  top: 3px;
-  right: auto;
-  left: -6px;
+  position: static;
+  align-self: center;
+  background: transparent;
 }
 
 .overlayCard {

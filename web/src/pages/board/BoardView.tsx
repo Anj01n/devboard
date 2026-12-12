@@ -53,6 +53,7 @@ export function BoardView() {
               className={styles.addColumn}
               variant="outlined"
               triggerLabel="Add column"
+              hint="A stage of your work, like Review or Blocked"
               placeholder="Column title"
               submitLabel="Add column"
               maxLength={80}

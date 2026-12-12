@@ -8,6 +8,7 @@ import { AvatarStack } from '../../components/Avatar';
 import { Icon } from '../../components/Icon';
 import { InlineEdit } from '../../components/InlineEdit';
 import { Menu, MenuItem } from '../../components/Menu';
+import { Tooltip } from '../../components/Tooltip';
 import controls from '../../styles/controls.module.css';
 import styles from './Board.module.css';
 import { MembersDialog } from './MembersDialog';
@@ -22,7 +23,13 @@ const realtimeLabel: Record<RealtimeStatus, string> = {
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-function MembersButton({ boardId, onOpen }: { boardId: string; onOpen: () => void }) {
+interface MembersButtonProps {
+  boardId: string;
+  isOwner: boolean;
+  onOpen: () => void;
+}
+
+function MembersButton({ boardId, isOwner, onOpen }: MembersButtonProps) {
   const members = useQuery({
     queryKey: queryKeys.boards.members(boardId),
     queryFn: ({ signal }) => membersApi.list(boardId, signal),
@@ -34,9 +41,11 @@ function MembersButton({ boardId, onOpen }: { boardId: string; onOpen: () => voi
       {names.length > 0 && (
         <AvatarStack names={names.slice(0, 4)} label={plural(names.length, 'member')} />
       )}
-      <button type="button" className={controls.button} onClick={onOpen}>
-        Members
-      </button>
+      <Tooltip text={isOwner ? 'Invite people to this board' : 'See who is on this board'}>
+        <button type="button" className={controls.button} onClick={onOpen}>
+          Members
+        </button>
+      </Tooltip>
     </span>
   );
 }
@@ -89,7 +98,7 @@ export function BoardShell({ board }: { board: BoardDetail }) {
           <span className={styles.realtimeDot} aria-hidden="true" />
           {realtimeLabel[realtime]}
         </span>
-        <MembersButton boardId={board.id} onOpen={() => setMembersOpen(true)} />
+        <MembersButton boardId={board.id} isOwner={isOwner} onOpen={() => setMembersOpen(true)} />
         {isOwner && (
           <Menu label="Board actions">
             <MenuItem tone="danger" onSelect={confirmDelete}>

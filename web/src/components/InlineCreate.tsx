@@ -2,10 +2,13 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import controls from '../styles/controls.module.css';
 import { Icon } from './Icon';
+import { Tooltip } from './Tooltip';
 import styles from './InlineCreate.module.css';
 
 interface Props {
   triggerLabel: string;
+  /** Tooltip of the trigger: what the new item is for. */
+  hint: string;
   placeholder: string;
   submitLabel: string;
   maxLength: number;
@@ -20,6 +23,7 @@ interface Props {
 /** Stays open after a create: adding several items in a row is the normal case. */
 export function InlineCreate({
   triggerLabel,
+  hint,
   placeholder,
   submitLabel,
   maxLength,
@@ -44,15 +48,17 @@ export function InlineCreate({
 
   if (!open) {
     return (
-      <button
-        type="button"
-        className={`${styles.trigger} ${className ?? ''}`}
-        data-variant={variant}
-        onClick={() => setOpen(true)}
-      >
-        <Icon name="plus" size={14} />
-        {triggerLabel}
-      </button>
+      <Tooltip text={hint}>
+        <button
+          type="button"
+          className={`${styles.trigger} ${className ?? ''}`}
+          data-variant={variant}
+          onClick={() => setOpen(true)}
+        >
+          <Icon name="plus" size={14} />
+          {triggerLabel}
+        </button>
+      </Tooltip>
     );
   }
 

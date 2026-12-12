@@ -40,6 +40,7 @@ export function SortableCard({ card, columnId, onOpen }: Props) {
         handle={
           <DragHandle
             label={`card ${card.title}`}
+            hint="Drag to move the card"
             attributes={attributes}
             setActivatorNodeRef={setActivatorNodeRef}
           />

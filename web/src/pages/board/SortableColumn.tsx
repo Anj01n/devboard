@@ -39,6 +39,7 @@ export function SortableColumn({ column, actions, onOpenCard }: Props) {
         handle={
           <DragHandle
             label={`column ${column.title}`}
+            hint="Drag to reorder columns"
             attributes={attributes}
             setActivatorNodeRef={setActivatorNodeRef}
           />
